@@ -5,7 +5,7 @@
    - tasselli OSM: solo quelli gia' visti (nessun download anticipato), con tetto al numero
    Cambiare VERSIONE a ogni rilascio del codice. */
 'use strict';
-const VERSIONE = 'v0.2.0';
+const VERSIONE = 'v0.3.0';
 const C_APP = 'gisfiera-app-' + VERSIONE;
 const C_DATI = 'gisfiera-dati';
 const C_TILE = 'gisfiera-tasselli';

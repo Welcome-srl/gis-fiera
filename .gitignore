@@ -3,3 +3,10 @@ Thumbs.db
 node_modules/
 *.local.geojson
 data/reali/
+.gradle/
+build/
+local.properties
+*.apk
+.idea/
+firma/
+*.jks

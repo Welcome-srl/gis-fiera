@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.2.0',
+    versione: '0.3.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -11,8 +11,13 @@
     orto: { url: 'https://servizigis.regione.emilia-romagna.it/wms/agea2020_rgb', layer: 'Agea2020_RGB' },
     dati: { padiglioni: 'data/padiglioni.geojson', presidi: 'data/presidi_demo.geojson' },
     stati: ['attivo', 'scoperto', 'chiuso'],
-    chiave: 'gisfiera.demo.stati.v1'
+    chiave: 'gisfiera.demo.stati.v1',
+    // sito da cui l'app installata (APK) rilegge i dati quando c'e' rete
+    remoto: 'https://welcome-srl.github.io/gis-fiera/',
+    attesa: 4000
   };
+  // Dentro l'APK la pagina e' servita dal pacchetto stesso, senza service worker
+  var APK = location.hostname === 'appassets.androidplatform.net';
   var SIMBOLO = { attivo: '', scoperto: '!', chiuso: '×' };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -246,12 +251,35 @@
   }
   function caricaDati(avvisa) {
     var esiti = { ok: 0, scartati: 0, cache: false };
-    function uno(url, usa) {
+    function locale(url) {
       return fetch(url, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(url + ' → ' + r.status);
         if (r.headers.get('X-Da-Cache') === '1') esiti.cache = true;
         return r.json();
-      }).then(function (d) { esiti.scartati += usa(d) || 0; esiti.ok++; })
+      });
+    }
+    // APK: prima il sito (dati piu' recenti), poi l'ultima copia scaricata da questa
+    // versione dell'app, infine i dati contenuti nel pacchetto.
+    function daApk(url) {
+      var k = 'gisfiera.remoto.' + CFG.versione + '.' + url;
+      var ctl = ('AbortController' in window) ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctl) ctl.abort(); }, CFG.attesa);
+      return fetch(CFG.remoto + url, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        clearTimeout(t);
+        try { localStorage.setItem(k, JSON.stringify(d)); } catch (e) { /* memoria piena */ }
+        return d;
+      }).catch(function () {
+        clearTimeout(t); esiti.cache = true;
+        var salvato = null;
+        try { salvato = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { salvato = null; }
+        return salvato && salvato.features ? salvato : locale(url);
+      });
+    }
+    function uno(url, usa) {
+      return (APK ? daApk(url) : locale(url)).then(function (d) { esiti.scartati += usa(d) || 0; esiti.ok++; })
         .catch(function (e) { console.error('Dati non caricati:', url, e); });
     }
     return Promise.all([uno(CFG.dati.padiglioni, disegnaPadiglioni), uno(CFG.dati.presidi, caricaPresidi)]).then(function () {
@@ -309,14 +337,16 @@
   // Offline restano sempre disponibili app, sagome, parcheggi, ingressi e presidi;
   // della mappa di base si rivedono solo le zone gia' guardate con la rete.
   function statoOffline(testo) { $('off-msg').textContent = testo; }
-  if ('serviceWorker' in navigator) {
+  if (APK) {
+    statoOffline('App installata: sagome, parcheggi, ingressi e presidi sono nel telefono e funzionano senza rete.');
+  } else if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(function () {
       statoOffline('Pronta per l\'uso senza rete: sagome, parcheggi, ingressi e presidi sono salvati sul telefono.');
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
     });
   } else statoOffline('Questo browser non supporta l\'uso senza rete.');
 
-  if ('serviceWorker' in navigator) {
+  if (!APK && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function (e) {
         console.warn('Service worker non registrato', e);
@@ -325,7 +355,7 @@
     });
   }
 
-  $('ver').textContent = 'Versione ' + CFG.versione + ' · demo open (fase 1)';
+  $('ver').textContent = 'Versione ' + CFG.versione + (APK ? ' · app Android' : ' · web') + ' · demo open (fase 1)';
   rete();
   caricaDati(false);
 })();

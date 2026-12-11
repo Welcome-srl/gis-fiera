@@ -16,6 +16,7 @@ App web installabile su Android (PWA), utilizzabile anche senza rete.
 | `data/padiglioni.geojson` | Sagoma del quartiere, 16 ali, parcheggi, ingressi pubblici |
 | `data/presidi_demo.geojson` | 15 presidi **fittizi** |
 | `tools/build_data.py` | Rigenera i due file di dati |
+| `android/`, `.github/workflows/build.yml` | Guscio Android e compilazione automatica dell'APK |
 
 ## Provarla sul computer
 
@@ -41,6 +42,23 @@ Per questo la demo contiene solo dati aperti e fittizi.
 2. Menu ⋮ → **Installa app** (o **Aggiungi a schermata Home**).
 3. Aprire l'app una volta con buona rete: da quel momento app, sagome e presidi sono sul telefono
    (*Menu ☰* mostra lo stato).
+
+## App Android (APK)
+
+A ogni invio sul ramo `main` GitHub compila un APK che contiene l'app web così com'è e lo pubblica
+tra le **Releases** del repository (`gis-fiera-v<versione>.apk`). Si scarica sul telefono e si apre.
+
+- App e dati stanno dentro l'APK: funzionano senza rete dal primo avvio.
+- Con la rete, l'app installata rilegge i dati da `https://welcome-srl.github.io/gis-fiera/data/`;
+  se il sito non risponde entro 4 secondi usa l'ultima copia scaricata o quella nel pacchetto.
+- Mappa di base e ortofoto restano online.
+- **Firma.** Perché ogni versione si installi sopra la precedente servono i secrets
+  `FIRMA_KEYSTORE_BASE64` e `FIRMA_PASSWORD` (*Settings → Secrets and variables → Actions*), più
+  `FIRMA_ALIAS` se l'alias della chiave non è `segnalazioni`. Senza secrets l'APK è firmato con una
+  chiave di prova diversa a ogni compilazione: va disinstallato prima di ogni aggiornamento.
+- La versione si cambia in `android/gradle.properties` (`nomeVersione`), `js/app.js` e `sw.js`.
+
+Il repository è pubblico, quindi anche l'APK lo è: vale la regola "nessun dato reale".
 
 ## Aggiornare i dati
 
