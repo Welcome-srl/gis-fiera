@@ -81,7 +81,8 @@ L'elenco dei servizi è in `CFG.servizi` dentro `js/app.js`.
 
 Il pulsante **＋** attiva l'aggiunta: si tocca la mappa nel punto voluto e si compila servizio,
 tipo, zona, orari e note. La postazione riceve un codice `N-…`, resta **solo su quel telefono** e si
-riconosce dal bordo tratteggiato; dal suo dettaglio si può eliminare. *Menu ☰ → Uffici → Esporta le
+riconosce dal bordo tratteggiato; dal suo dettaglio si può eliminare. Il prefisso `N-` è riservato a
+queste postazioni (non usarlo nell'elenco ufficiale) e un numero eliminato non viene riassegnato. *Menu ☰ → Uffici → Esporta le
 postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
 ufficiale (`data/presidi_demo.geojson`).
 
@@ -100,6 +101,9 @@ ufficiale (`data/presidi_demo.geojson`).
 
 **L'elenco reale degli operatori non va mai messo in questo repository**: contiene dati personali e
 il repository è pubblico. Elenco e registro restano solo sul telefono su cui sono stati caricati.
+Per i nomi veri usare l'**app installata (APK)**, che ha una memoria tutta sua. La versione web su
+`welcome-srl.github.io` condivide la memoria del browser con ogni altro sito pubblicato sotto lo
+stesso indirizzo: va bene per la demo, non per elenchi reali.
 La parte "Uffici" in questa demo non ha password: una password scritta in un'app pubblica non
 proteggerebbe nulla. La protezione va aggiunta quando la funzione entra nell'app privata.
 

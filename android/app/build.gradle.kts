@@ -37,6 +37,10 @@ android {
     val passwordFirma = System.getenv("FIRMA_PASSWORD") ?: ""
     val aliasFirma = System.getenv("FIRMA_ALIAS").let { if (it.isNullOrBlank()) "segnalazioni" else it }
     val firmaDisponibile = fileFirma.exists() && passwordFirma.isNotEmpty()
+    // Mai un ripiego silenzioso: con un solo secret su due la compilazione si ferma.
+    if (fileFirma.exists() != passwordFirma.isNotEmpty()) {
+        throw GradleException("Firma incompleta: servono sia FIRMA_KEYSTORE_BASE64 sia FIRMA_PASSWORD.")
+    }
 
     signingConfigs {
         if (firmaDisponibile) {

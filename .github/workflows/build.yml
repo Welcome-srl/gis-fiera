@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Una compilazione alla volta: due invii ravvicinati non si scambiano l'APK nella release.
+concurrency:
+  group: compila-apk
+  cancel-in-progress: false
+
 jobs:
   compila:
     runs-on: ubuntu-latest
@@ -26,7 +31,12 @@ jobs:
       - name: Prepara la chiave di firma
         env:
           FIRMA_KEYSTORE_BASE64: ${{ secrets.FIRMA_KEYSTORE_BASE64 }}
+          FIRMA_PASSWORD: ${{ secrets.FIRMA_PASSWORD }}
         run: |
+          if { [ -n "$FIRMA_KEYSTORE_BASE64" ] && [ -z "$FIRMA_PASSWORD" ]; } || { [ -z "$FIRMA_KEYSTORE_BASE64" ] && [ -n "$FIRMA_PASSWORD" ]; }; then
+            echo "::error::Firma incompleta: servono sia FIRMA_KEYSTORE_BASE64 sia FIRMA_PASSWORD."
+            exit 1
+          fi
           if [ -n "$FIRMA_KEYSTORE_BASE64" ]; then
             mkdir -p android/firma
             echo "$FIRMA_KEYSTORE_BASE64" | base64 -d > android/firma/firma.jks
@@ -57,10 +67,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Se la versione esiste gia', sostituisce il file; altrimenti crea la release.
+          NOTE="Compilazione automatica n. ${{ github.run_number }} dal commit ${GITHUB_SHA::7}. Demo con presidi fittizi. Scarica il file .apk qui sotto e aprilo sul telefono."
           if gh release view "v$VERSIONE" >/dev/null 2>&1; then
             gh release upload "v$VERSIONE" gis-fiera-*.apk --clobber
+            gh release edit "v$VERSIONE" --notes "$NOTE"
           else
             gh release create "v$VERSIONE" gis-fiera-*.apk \
               --title "GIS Fiera v$VERSIONE (demo)" \
-              --notes "Compilazione automatica. Demo con presidi fittizi. Scarica il file .apk qui sotto e aprilo sul telefono."
+              --notes "$NOTE"
           fi

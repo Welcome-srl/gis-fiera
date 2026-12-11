@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.7.0',
+    versione: '0.7.1',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -149,6 +149,7 @@
   }
 
   function caricaPresidi(fc) {
+    var codSel = selezionato ? selezionato.p.codice : null;
     gPres.clearLayers(); presidi = []; selezionato = null;
     var scartati = 0;
     ((fc && fc.features) || []).forEach(function (f) {
@@ -157,20 +158,31 @@
       f.properties.tipo = String(f.properties.tipo || 'Non indicato');
       var x = { p: f.properties, ll: [c[1], c[0]], m: null };
       x.m = L.marker(x.ll, { icon: icona(statoDi(x), false, servizioDi(x.p).sigla, !!x.p.locale), keyboard: true, title: String(x.p.codice), alt: 'Presidio ' + x.p.codice });
-      x.m.on('click', function () { apriDettaglio(x); });
+      x.m.on('click', function (e) {
+        if (aggiungo) { nuovoPunto(e.originalEvent ? map.mouseEventToLatLng(e.originalEvent) : e.latlng); return; }
+        apriDettaglio(x);
+      });
       presidi.push(x);
     });
     aggiunti.forEach(function (f) {
       var c = f.geometry.coordinates;
       var x = { p: f.properties, ll: [c[1], c[0]], m: null };
       x.m = L.marker(x.ll, { icon: icona(statoDi(x), false, servizioDi(x.p).sigla, !!x.p.locale), keyboard: true, title: String(x.p.codice), alt: 'Postazione ' + x.p.codice });
-      x.m.on('click', function () { apriDettaglio(x); });
+      x.m.on('click', function (e) {
+        if (aggiungo) { nuovoPunto(e.originalEvent ? map.mouseEventToLatLng(e.originalEvent) : e.latlng); return; }
+        apriDettaglio(x);
+      });
       presidi.push(x);
     });
     ultimoFc = fc;
     $('meta').textContent = (fc.manifestazione || 'Demo') + ' · ' + presidi.length + ' presidi' +
       (fc.aggiornato && !isNaN(new Date(fc.aggiornato)) ? ' · dati del ' + new Date(fc.aggiornato).toLocaleDateString('it-IT') : '');
+    if (codSel) {
+      selezionato = presidi.filter(function (y) { return y.p.codice === codSel; })[0] || null;
+      if (!selezionato) chiudi('detail');
+    }
     aggiorna();
+    statoUffici();
     return scartati;
   }
 
@@ -328,11 +340,18 @@
     apri('nuovo'); bozza = ll; if (!segnaposto) segnaposto = L.marker(ll, { icon: icona('attivo', true, '+', true), interactive: false }).addTo(map);
     map.panTo(ll);
   }
+  // Il prefisso N- e' riservato alle postazioni aggiunte sul telefono; il numero non si riusa
+  // mai, nemmeno dopo un'eliminazione, cosi' le presenze vecchie non passano a un punto nuovo.
   function codiceNuovo(sigla) {
-    var n = 1, usati = {};
+    var seq = leggiK('gisfiera.seq.v1', {}), usati = {};
+    if (!seq || typeof seq !== 'object' || Array.isArray(seq)) seq = {};
     presidi.forEach(function (x) { usati[norm(x.p.codice)] = 1; });
-    while (usati['N-' + sigla + (n < 10 ? '0' : '') + n]) n++;
-    return 'N-' + sigla + (n < 10 ? '0' : '') + n;
+    presenze.forEach(function (r) { usati[norm(r.post)] = 1; });
+    var n = (typeof seq[sigla] === 'number' && seq[sigla] > 0 ? seq[sigla] : 0) + 1;
+    function cod(k) { return 'N-' + sigla + (k < 10 ? '0' : '') + k; }
+    while (usati[cod(n)]) n++;
+    seq[sigla] = n; scriviK('gisfiera.seq.v1', seq);
+    return cod(n);
   }
   function norm(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
   $('n-salva').addEventListener('click', function () {
@@ -346,7 +365,8 @@
         creato: d.toLocaleDateString('it-IT') } };
     aggiunti.push(f); salvaAggiunti();
     chiudi('nuovo');
-    if (ultimoFc) caricaPresidi(ultimoFc);
+    if (filtro.servizio && filtro.servizio !== sv.id) filtro.servizio = sv.id;   // altrimenti il punto nuovo resterebbe nascosto
+    caricaPresidi(ultimoFc || { features: [] });
     statoUffici();
     var x = presidi.filter(function (y) { return y.p.codice === f.properties.codice; })[0];
     if (x) apriDettaglio(x);
@@ -360,7 +380,7 @@
     confElimina = 0;
     aggiunti = aggiunti.filter(function (f) { return f.properties.codice !== x.p.codice; }); salvaAggiunti();
     delete locali[x.p.codice]; salvaLocali();
-    chiudi('detail'); if (ultimoFc) caricaPresidi(ultimoFc); statoUffici();
+    chiudi('detail'); caricaPresidi(ultimoFc || { features: [] }); statoUffici();
     toast('Postazione ' + x.p.codice + ' eliminata.');
   });
 
@@ -403,7 +423,10 @@
         clearTimeout(t); esiti.cache = true;
         var salvato = null;
         try { salvato = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { salvato = null; }
-        return salvato && salvato.features ? salvato : locale(url);
+        function eta(d) { var v = d && (d.aggiornato || d.estratto), n = v ? Date.parse(v) : NaN; return isNaN(n) ? 0 : n; }
+        return locale(url).then(function (pacchetto) {
+          return (salvato && salvato.features && eta(salvato) >= eta(pacchetto)) ? salvato : pacchetto;
+        }, function (err) { if (salvato && salvato.features) return salvato; throw err; });
       });
     }
     function uno(url, usa) {
@@ -487,6 +510,7 @@
   if (!elenco || !Array.isArray(elenco.righe)) elenco = { file: '', caricato: '', righe: [] };
   var presenze = leggiK(K_PR, []);            // [{giorno, ora, post, servizio, zona, operatore, turno, esito, nota}]
   if (!Array.isArray(presenze)) presenze = [];
+  presenze = presenze.filter(function (r) { return r && typeof r === 'object' && typeof r.post === 'string' && typeof r.operatore === 'string'; });
   function due(n) { return (n < 10 ? '0' : '') + n; }
   function oggi() { var d = new Date(); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
   function adesso() { var d = new Date(); return due(d.getHours()) + ':' + due(d.getMinutes()); }
@@ -538,11 +562,13 @@
   function segna(x, o, esito, nota) {
     var r = registrazione(o.post, o.nome);
     if (!r) { r = { giorno: oggi(), post: o.post, operatore: o.nome }; presenze.push(r); }
-    r.ora = adesso(); r.esito = esito; r.nota = String(nota || '').slice(0, 300);
+    if (r.esito !== esito || !r.ora) r.ora = adesso();      // l'ora si fissa quando si segna l'esito, non a ogni ritocco
+    r.esito = esito; r.nota = String(nota || '').slice(0, 300);
     r.servizio = servizioDi(x.p).esteso; r.zona = String(x.p.zona || ''); r.turno = o.turno;
     scriviK(K_PR, presenze); statoUffici();
     return r;
   }
+  function aggiornaNota(r, nota) { r.nota = String(nota || '').slice(0, 300); scriviK(K_PR, presenze); }
   function togli(o) {
     var r = registrazione(o.post, o.nome); if (!r) return;
     presenze.splice(presenze.indexOf(r), 1); scriviK(K_PR, presenze); statoUffici();
@@ -557,7 +583,8 @@
     if (PONTE) PONTE.apri(url); else window.open(url, '_blank', 'noopener');
   }
   function whatsapp(testo) {
-    var num = String(leggiK(K_WA, '') || '').replace(/\D/g, '');
+    var num = String(leggiK(K_WA, '') || '').replace(/\D/g, '').replace(/^00/, '');
+    if (/^3\d{8,9}$/.test(num)) num = '39' + num;      // cellulare italiano scritto senza prefisso
     apriEsterno('https://wa.me/' + num + '?text=' + encodeURIComponent(testo));
   }
 
@@ -591,10 +618,10 @@
         nota.type = 'text'; nota.className = 'nota'; nota.maxLength = 300; nota.value = r.nota || '';
         nota.placeholder = r.esito === 'ritardo' ? 'Nota (es. arrivato alle 9:20, traffico)' : 'Nota (es. non si è presentato, avvisato alle 8:10)';
         nota.setAttribute('aria-label', 'Nota per ' + o.nome);
-        nota.addEventListener('change', function () { segna(x, o, r.esito, nota.value); });
+        nota.addEventListener('change', function () { aggiornaNota(r, nota.value); });
         card.appendChild(nota);
         var wa = el('button', 'act wa', 'Segnala su WhatsApp'); wa.type = 'button';
-        wa.addEventListener('click', function () { var rr = segna(x, o, r.esito, nota.value); whatsapp(messaggio(x, rr)); });
+        wa.addEventListener('click', function () { aggiornaNota(r, nota.value); whatsapp(messaggio(x, r)); });
         card.appendChild(wa);
       }
       box.appendChild(card);
@@ -607,6 +634,11 @@
     $('uf-elenco').textContent = elenco.righe.length
       ? 'Elenco: ' + elenco.righe.length + ' operatori' + (elenco.file ? ' · ' + elenco.file : '') + (elenco.caricato ? ' · caricato il ' + new Date(elenco.caricato).toLocaleDateString('it-IT') : '')
       : 'Nessun elenco operatori caricato.';
+    if (elenco.righe.length && presidi.length) {
+      var cod = {}; presidi.forEach(function (x) { cod[norm(x.p.codice)] = 1; });
+      var orfani = elenco.righe.filter(function (o) { return !cod[o.post]; }).length;
+      if (orfani) $('uf-elenco').textContent += ' · ATTENZIONE: ' + orfani + ' con postazione non presente sulla mappa.';
+    }
     $('uf-reg').textContent = 'Registro presenze: ' + presenze.length + (presenze.length === 1 ? ' riga' : ' righe') + ' su questo telefono.';
     $('btn-esporta').disabled = !presenze.length; $('btn-svuota').disabled = !presenze.length;
     $('uf-punti').textContent = 'Postazioni aggiunte su questo telefono: ' + aggiunti.length + '.';
@@ -619,13 +651,18 @@
     toast('Elenco caricato: ' + elenco.righe.length + ' operatori' + (orfani ? ' (' + orfani + ' con postazione non presente sulla mappa)' : '') + '.', 6000);
     if (selezionato) disegnaOperatori(selezionato);
   }
+  // I CSV salvati da Excel sono spesso in Windows-1252: se non e' UTF-8 valido si usa quella codifica
+  function decodifica(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  }
   $('file-op').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
     if (f.size > 1024 * 1024) { toast('File troppo grande (massimo 1 MB).'); e.target.value = ''; return; }
     var rd = new FileReader();
-    rd.onload = function () { try { usaElenco(leggiElenco(rd.result, f.name)); } catch (err) { toast('Elenco non caricato. ' + err.message, 8000); } e.target.value = ''; };
+    rd.onload = function () { try { usaElenco(leggiElenco(decodifica(rd.result), f.name)); } catch (err) { toast('Elenco non caricato. ' + err.message, 8000); } e.target.value = ''; };
     rd.onerror = function () { toast('Il file non si legge.'); e.target.value = ''; };
-    rd.readAsText(f);
+    rd.readAsArrayBuffer(f);
   });
   $('btn-carica').addEventListener('click', function () { $('file-op').click(); });
   $('btn-prova').addEventListener('click', function () {
