@@ -196,3 +196,8 @@ h2,.sez,.lnk,.row .c{color:var(--blu)}
 .elim{border-top:0;padding-top:0}
 .elim .act{margin:0 0 8px}
 .lbl.m{font-weight:400;font-size:10px;color:var(--grigio)}
+
+/* scelta obbligatoria del servizio per una postazione nuova */
+.chips.scelta{flex-wrap:wrap;overflow:visible;margin-bottom:6px}
+.chips.scelta .chip[aria-checked=true]{border-bottom:3px solid var(--az);font-weight:700}
+.chips.scelta .chip{text-decoration:none;color:var(--blu)}

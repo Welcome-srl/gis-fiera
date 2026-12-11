@@ -58,12 +58,13 @@
 <section id="nuovo" class="sheet" hidden aria-label="Nuova postazione">
   <div class="sheet-h"><h2>Nuova postazione</h2><button class="ico" data-close="nuovo" aria-label="Annulla">✕</button></div>
   <div class="form">
-    <label class="campo">Servizio<select id="n-serv"></select></label>
+    <span class="hint" id="n-serv-t">A quale servizio appartiene? (obbligatorio)</span>
+    <div id="n-serv" class="chips set scelta" role="radiogroup" aria-labelledby="n-serv-t"></div>
     <label class="campo">Tipo di postazione<input id="n-tipo" type="text" maxlength="60" autocomplete="off" placeholder="es. Varco pedonale"></label>
     <label class="campo">Zona o padiglione<input id="n-zona" type="text" maxlength="60" autocomplete="off"></label>
     <label class="campo">Orari<input id="n-orari" type="text" maxlength="40" autocomplete="off" placeholder="es. 08:00–19:00"></label>
     <label class="campo">Note<input id="n-note" type="text" maxlength="300" autocomplete="off"></label>
-    <button id="n-salva" class="act">Salva la postazione</button>
+    <button id="n-salva" class="act" disabled>Scegli prima il servizio</button>
     <button id="n-annulla" class="act sec">Annulla</button>
   </div>
 </section>

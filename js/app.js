@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.7.1',
+    versione: '0.7.2',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -310,7 +310,7 @@
   });
 
   // --- Aggiungere una postazione con il dito -----------------------------------
-  var aggiungo = false, bozza = null, segnaposto = null;
+  var aggiungo = false, bozza = null, segnaposto = null, servNuovo = '';
   function modoAggiungi(on) {
     aggiungo = on; $('btn-add').classList.toggle('on', on);
     $('btn-add').setAttribute('aria-pressed', String(on));
@@ -333,9 +333,20 @@
     modoAggiungi(false);
     togliSegnaposto(); bozza = ll;
     segnaposto = L.marker(ll, { icon: icona('attivo', true, '+', true), interactive: false }).addTo(map);
-    var sel = $('n-serv'); sel.textContent = '';
-    CFG.servizi.forEach(function (v) { var o = el('option', null, v.esteso); o.value = v.id; sel.appendChild(o); });
-    sel.value = filtro.servizio || CFG.servizi[0].id;
+    // il servizio va scelto ogni volta: nessuna categoria preimpostata
+    servNuovo = '';
+    var box = $('n-serv'); box.textContent = '';
+    CFG.servizi.forEach(function (v) {
+      var b = el('button', 'chip sv'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+      b.appendChild(el('span', 'sg', v.sigla)); b.appendChild(document.createTextNode(v.esteso));
+      b.addEventListener('click', function () {
+        servNuovo = v.id;
+        Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-checked', String(c === b)); });
+        $('n-salva').disabled = false; $('n-salva').textContent = 'Salva la postazione';
+      });
+      box.appendChild(b);
+    });
+    $('n-salva').disabled = true; $('n-salva').textContent = 'Scegli prima il servizio';
     $('n-tipo').value = ''; $('n-zona').value = padiglioneIn(ll); $('n-orari').value = ''; $('n-note').value = '';
     apri('nuovo'); bozza = ll; if (!segnaposto) segnaposto = L.marker(ll, { icon: icona('attivo', true, '+', true), interactive: false }).addTo(map);
     map.panTo(ll);
@@ -356,7 +367,8 @@
   function norm(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
   $('n-salva').addEventListener('click', function () {
     if (!bozza) return;
-    var sv = SERVIZIO[$('n-serv').value] || CFG.servizi[0];
+    if (!ha(SERVIZIO, servNuovo)) { toast('Scegli prima a quale servizio appartiene la postazione.'); return; }
+    var sv = SERVIZIO[servNuovo];
     var d = new Date();
     var f = { type: 'Feature', geometry: { type: 'Point', coordinates: [+bozza.lng.toFixed(6), +bozza.lat.toFixed(6)] },
       properties: { codice: codiceNuovo(sv.sigla), servizio: sv.id, tipo: ($('n-tipo').value.trim() || 'Postazione').slice(0, 60),

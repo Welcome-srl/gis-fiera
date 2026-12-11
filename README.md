@@ -79,8 +79,9 @@ L'elenco dei servizi è in `CFG.servizi` dentro `js/app.js`.
 
 ## Aggiungere postazioni con il dito
 
-Il pulsante **＋** attiva l'aggiunta: si tocca la mappa nel punto voluto e si compila servizio,
-tipo, zona, orari e note. La postazione riceve un codice `N-…`, resta **solo su quel telefono** e si
+Il pulsante **＋** attiva l'aggiunta: si tocca la mappa nel punto voluto, si sceglie a quale
+servizio appartiene (scelta obbligatoria, nessuna categoria preimpostata) e si compilano tipo, zona,
+orari e note. La postazione riceve un codice `N-…`, resta **solo su quel telefono** e si
 riconosce dal bordo tratteggiato; dal suo dettaglio si può eliminare. Il prefisso `N-` è riservato a
 queste postazioni (non usarlo nell'elenco ufficiale) e un numero eliminato non viene riassegnato. *Menu ☰ → Uffici → Esporta le
 postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
