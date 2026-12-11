@@ -5,7 +5,7 @@
    - tasselli OSM: solo quelli gia' visti (nessun download anticipato), con tetto al numero
    Cambiare VERSIONE a ogni rilascio del codice. */
 'use strict';
-const VERSIONE = 'v0.4.0';
+const VERSIONE = 'v0.5.0';
 const C_APP = 'gisfiera-app-' + VERSIONE;
 const C_DATI = 'gisfiera-dati';
 const C_TILE = 'gisfiera-tasselli';
@@ -18,6 +18,7 @@ const GUSCIO = [
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
+  'data/operatori_demo.csv',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];
 const DATI = ['data/padiglioni.geojson', 'data/presidi_demo.geojson'];

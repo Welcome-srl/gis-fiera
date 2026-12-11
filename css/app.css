@@ -104,3 +104,22 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .toast[hidden]{display:none}
 @media (min-width:720px){.sheet:not(.menu){left:auto;width:380px;border-left:2px solid var(--blu)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Operatori e presenze */
+#detail{overflow-y:auto}
+#detail>*{flex:none}
+.dl{overflow:visible}
+.ops{padding:10px 16px 4px;border-top:1px solid var(--filo)}
+.vuoto{margin:0 0 8px;color:var(--grigio);font-size:14px}
+.op{padding:10px 0;border-top:1px solid var(--filo)}
+.op:first-of-type{border-top:0}
+.op-n{font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.op-t{font-weight:400;font-size:13px;color:var(--grigio);white-space:nowrap}
+.op-s{font-size:13px;color:var(--grigio);margin:2px 0 8px}
+.op.presente .op-s{color:var(--blu);box-shadow:inset 3px 0 0 var(--az);padding-left:8px}
+.op.ritardo .op-s,.op.assente .op-s{color:var(--scoperto);font-weight:700;box-shadow:inset 3px 0 0 var(--scoperto);padding-left:8px}
+.nota,.campo input{width:100%;height:44px;margin:8px 0 0;padding:0 8px;font:inherit;color:var(--blu);background:#fff;border:0;border-bottom:1px solid var(--blu);border-radius:0}
+.act.wa{margin:8px 0 0}
+.sez{font:600 13px/1 var(--tit);letter-spacing:.12em;text-transform:uppercase;margin:18px 0 10px;padding-top:12px;border-top:1px solid var(--blu)}
+.campo{display:block;font-size:13px;color:var(--grigio);margin:4px 0 10px}
+#detail .sheet-h{position:sticky;top:0;background:var(--bianco);z-index:2}

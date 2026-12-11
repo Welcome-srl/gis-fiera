@@ -15,6 +15,7 @@ App web installabile su Android (PWA), utilizzabile anche senza rete.
 | `vendor/leaflet/` | Leaflet 1.9.4, copiato in locale |
 | `data/padiglioni.geojson` | Sagoma del quartiere, 16 ali, parcheggi, ingressi pubblici |
 | `data/presidi_demo.geojson` | 29 presidi **fittizi**, divisi in sei servizi |
+| `data/operatori_demo.csv` | Elenco operatori di prova, con nomi fittizi |
 | `tools/build_data.py` | Rigenera i due file di dati |
 | `android/`, `.github/workflows/build.yml` | Guscio Android e compilazione automatica dell'APK |
 
@@ -67,6 +68,24 @@ Guardaroba, Struttura (servizi di struttura), oppure Tutti. Toccando un servizio
 solo i suoi punti e la vista si stringe su di essi; toccandolo di nuovo si torna a Tutti. La sigla
 nel marcatore (C, P, A, B, G, S) indica il servizio; il colore e il segno indicano lo stato.
 L'elenco dei servizi è in `CFG.servizi` dentro `js/app.js`.
+
+## Operatori e presenze
+
+- **Elenco operatori.** Gli uffici lo caricano da *Menu ☰ → Uffici → Carica l'elenco operatori (CSV)*.
+  Colonne: `postazione` (il codice del presidio, es. `C-S01`), `cognome`, `nome` (oppure una sola
+  colonna `operatore`), `turno` facoltativo. Separatore `;` `,` o tabulazione. Un esempio fittizio è
+  in `data/operatori_demo.csv`.
+- **Presenze.** Aprendo una postazione compaiono i suoi operatori: per ciascuno si segna *Presente*,
+  *Ritardo* o *Assente* (con una nota). L'ora viene registrata da sola.
+- **WhatsApp.** Per ritardi e assenze il pulsante *Segnala su WhatsApp* prepara il messaggio; l'invio
+  lo conferma l'operatore dentro WhatsApp. Il numero del coordinatore si imposta nel Menu.
+- **Registro.** *Esporta e invia il registro presenze* crea un file CSV (si apre con Excel) e lo
+  passa all'app scelta per l'invio; poi il registro si svuota dal telefono.
+
+**L'elenco reale degli operatori non va mai messo in questo repository**: contiene dati personali e
+il repository è pubblico. Elenco e registro restano solo sul telefono su cui sono stati caricati.
+La parte "Uffici" in questa demo non ha password: una password scritta in un'app pubblica non
+proteggerebbe nulla. La protezione va aggiunta quando la funzione entra nell'app privata.
 
 ## Aggiornare i dati
 

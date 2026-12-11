@@ -165,7 +165,15 @@ def main():
                    "manifestazione": "Fiera Demo 2027 (fittizia)", "aggiornato": "2026-12-11T15:00:00+01:00",
                    "servizi": ["controlli", "parcheggio", "accoglienza", "biglietteria", "guardaroba", "struttura"],
                    "features": pf}, f, ensure_ascii=False, indent=1)
-    print(f"padiglioni: {len(feats)} elementi · presidi demo: {len(pf)}")
+    # Elenco operatori di PROVA: nomi palesemente fittizi, uno per addetto previsto
+    righe, n = ["postazione;cognome;nome;turno"], 0
+    for c, sv, t, z, xy, o, add, st, nt in P:
+        for _ in range(add):
+            n += 1
+            righe.append(f"{c};Fittizio-{n:02d};Addetto;{o}")
+    with open(os.path.join(OUT, "operatori_demo.csv"), "w", encoding="utf-8", newline="") as f:
+        f.write("\r\n".join(righe) + "\r\n")
+    print(f"padiglioni: {len(feats)} elementi · presidi demo: {len(pf)} · operatori di prova: {n}")
 
 if __name__ == "__main__":
     main()

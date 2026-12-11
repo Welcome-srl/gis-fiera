@@ -45,6 +45,7 @@
 <section id="detail" class="sheet" hidden aria-label="Dettaglio presidio">
   <div class="sheet-h"><h2 id="d-title"></h2><button class="ico" data-close="detail" aria-label="Chiudi dettaglio">✕</button></div>
   <dl id="d-body" class="dl"></dl>
+  <div id="d-op" class="ops" aria-label="Operatori della postazione"></div>
   <div class="stato-set" role="group" aria-label="Imposta stato (solo su questo telefono)">
     <span class="hint">Stato (modifica locale di prova)</span>
     <div id="d-stati" class="chips set"></div>
@@ -56,6 +57,20 @@
   <p id="meta" class="meta"></p>
   <p id="off-msg" class="hint" role="status" aria-live="polite">Preparazione dell'uso senza rete…</p>
   <p class="hint">Senza rete la mappa di base mostra solo le zone già viste; sagome e presidi ci sono sempre.</p>
+  <h3 class="sez">Uffici</h3>
+  <p id="uf-elenco" class="hint"></p>
+  <input id="file-op" type="file" accept=".csv,text/csv,text/plain" hidden>
+  <button id="btn-carica" class="act">Carica l'elenco operatori (CSV)</button>
+  <button id="btn-prova" class="act sec">Usa l'elenco di prova (fittizio)</button>
+  <button id="btn-togli" class="act sec">Cancella l'elenco operatori</button>
+  <p id="uf-reg" class="hint"></p>
+  <button id="btn-esporta" class="act">Esporta e invia il registro presenze</button>
+  <button id="btn-svuota" class="act sec">Svuota il registro (dopo l'invio)</button>
+  <label class="campo">Numero WhatsApp del coordinatore (facoltativo, con prefisso 39)
+    <input id="wa-num" type="tel" inputmode="tel" autocomplete="off" placeholder="39…">
+  </label>
+  <p class="hint">Elenco e registro restano solo su questo telefono. Senza numero, WhatsApp fa scegliere il destinatario.</p>
+  <h3 class="sez">Demo</h3>
   <button id="btn-reset" class="act sec">Ripristina gli stati della demo</button>
   <button id="btn-update" class="act sec">Aggiorna i dati adesso</button>
   <p class="hint">Dentro i padiglioni il GPS non è affidabile: la posizione va usata solo all'esterno.</p>

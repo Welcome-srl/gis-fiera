@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.4.0',
+    versione: '0.5.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -244,6 +244,7 @@
       });
       box.appendChild(b);
     });
+    disegnaOperatori(x);
     apri('detail');
     aggiorna();
     map.panTo(x.ll);
@@ -380,6 +381,198 @@
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
     });
   } else statoOffline('Questo browser non supporta l\'uso senza rete.');
+
+  // --- Operatori e presenze --------------------------------------------------
+  // L'elenco degli operatori lo caricano gli uffici da un file CSV e resta SOLO su questo
+  // telefono (mai nel repository). Le presenze spuntate formano un registro locale che si
+  // esporta in CSV e si invia, come i registri dell'app Segnalazioni.
+  var K_OP = 'gisfiera.operatori.v1', K_PR = 'gisfiera.presenze.v1', K_WA = 'gisfiera.wa.v1';
+  var ESITI = [{ id: 'presente', nome: 'Presente' }, { id: 'ritardo', nome: 'Ritardo' }, { id: 'assente', nome: 'Assente' }];
+  var PONTE = (APK && window.AndroidGis) ? window.AndroidGis : null;
+  function leggiK(k, vuoto) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? vuoto : v; } catch (e) { return vuoto; } }
+  function scriviK(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Memoria del telefono piena: dato non salvato.', 6000); return false; } }
+  var elenco = leggiK(K_OP, null);            // {file, caricato, righe:[{post, nome, turno}]}
+  if (!elenco || !Array.isArray(elenco.righe)) elenco = { file: '', caricato: '', righe: [] };
+  var presenze = leggiK(K_PR, []);            // [{giorno, ora, post, servizio, zona, operatore, turno, esito, nota}]
+  if (!Array.isArray(presenze)) presenze = [];
+  function due(n) { return (n < 10 ? '0' : '') + n; }
+  function oggi() { var d = new Date(); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
+  function adesso() { var d = new Date(); return due(d.getHours()) + ':' + due(d.getMinutes()); }
+  function giornoIt(g) { var p = String(g).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : g; }
+  function norm(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+
+  // CSV: separatore ; , o tab; intestazioni: postazione (o codice/presidio), cognome, nome
+  // (oppure operatore/nominativo), turno (o orario), facoltativo.
+  function righeCsv(testo) {
+    testo = String(testo).replace(/^﻿/, '');
+    var prima = testo.split(/\r?\n/)[0] || '', sep = ';';
+    if (prima.split('\t').length > prima.split(sep).length) sep = '\t';
+    if (prima.split(',').length > prima.split(sep).length) sep = ',';
+    var out = [], riga = [], campo = '', q = false;
+    for (var i = 0; i < testo.length; i++) {
+      var c = testo.charAt(i);
+      if (q) { if (c === '"') { if (testo.charAt(i + 1) === '"') { campo += '"'; i++; } else q = false; } else campo += c; }
+      else if (c === '"') q = true;
+      else if (c === sep) { riga.push(campo); campo = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && testo.charAt(i + 1) === '\n') i++; riga.push(campo); campo = ''; out.push(riga); riga = []; }
+      else campo += c;
+    }
+    riga.push(campo); out.push(riga);
+    return out.filter(function (r) { return r.some(function (v) { return String(v).trim() !== ''; }); });
+  }
+  function leggiElenco(testo, nomeFile) {
+    var r = righeCsv(testo);
+    if (r.length < 2) throw new Error('Il file non contiene righe.');
+    var h = r[0].map(function (v) { return norm(v).toLowerCase(); });
+    function col() { for (var i = 0; i < arguments.length; i++) { var k = h.indexOf(arguments[i]); if (k >= 0) return k; } return -1; }
+    var cp = col('postazione', 'codice', 'presidio', 'codice_presidio', 'spot'), cc = col('cognome'), cn = col('nome'),
+        co = col('operatore', 'nominativo', 'addetto'), ct = col('turno', 'orario', 'orari');
+    if (cp < 0 || (co < 0 && cc < 0 && cn < 0)) throw new Error('Servono le colonne "postazione" e "cognome"/"nome" (oppure "operatore").');
+    var righe = [];
+    r.slice(1).forEach(function (v) {
+      var post = norm(v[cp]);
+      var nome = (co >= 0 ? String(v[co] || '') : [cc >= 0 ? v[cc] : '', cn >= 0 ? v[cn] : ''].join(' ')).replace(/\s+/g, ' ').trim();
+      if (!post || !nome) return;
+      righe.push({ post: post.slice(0, 40), nome: nome.slice(0, 80), turno: ct >= 0 ? String(v[ct] || '').trim().slice(0, 40) : '' });
+    });
+    if (!righe.length) throw new Error('Nessuna riga valida nel file.');
+    if (righe.length > 3000) throw new Error('Elenco troppo lungo (massimo 3000 righe).');
+    return { file: String(nomeFile || '').slice(0, 80), caricato: new Date().toISOString(), righe: righe };
+  }
+  function operatoriDi(x) { var c = norm(x.p.codice); return elenco.righe.filter(function (o) { return o.post === c; }); }
+  function registrazione(post, nome) {
+    var g = oggi();
+    for (var i = presenze.length - 1; i >= 0; i--) { var r = presenze[i]; if (r.giorno === g && r.post === post && r.operatore === nome) return r; }
+    return null;
+  }
+  function segna(x, o, esito, nota) {
+    var r = registrazione(o.post, o.nome);
+    if (!r) { r = { giorno: oggi(), post: o.post, operatore: o.nome }; presenze.push(r); }
+    r.ora = adesso(); r.esito = esito; r.nota = String(nota || '').slice(0, 300);
+    r.servizio = servizioDi(x.p).esteso; r.zona = String(x.p.zona || ''); r.turno = o.turno;
+    scriviK(K_PR, presenze); statoUffici();
+    return r;
+  }
+  function togli(o) {
+    var r = registrazione(o.post, o.nome); if (!r) return;
+    presenze.splice(presenze.indexOf(r), 1); scriviK(K_PR, presenze); statoUffici();
+  }
+  function messaggio(x, r) {
+    var t = { presente: 'PRESENTE', ritardo: 'ARRIVO IN RITARDO', assente: 'ASSENTE' }[r.esito] || r.esito;
+    return 'GIS Fiera – ' + giornoIt(r.giorno) + ' ore ' + r.ora + '\n' +
+      'Postazione ' + x.p.codice + ' · ' + x.p.tipo + ' (' + (x.p.zona || '') + ')\n' +
+      t + ': ' + r.operatore + (r.turno ? ' – turno ' + r.turno : '') + (r.nota ? '\nNota: ' + r.nota : '');
+  }
+  function apriEsterno(url) {
+    if (PONTE) PONTE.apri(url); else window.open(url, '_blank', 'noopener');
+  }
+  function whatsapp(testo) {
+    var num = String(leggiK(K_WA, '') || '').replace(/\D/g, '');
+    apriEsterno('https://wa.me/' + num + '?text=' + encodeURIComponent(testo));
+  }
+
+  function disegnaOperatori(x) {
+    var box = $('d-op'); box.textContent = '';
+    var ops = operatoriDi(x);
+    var tit = el('span', 'hint', 'Operatori previsti' + (ops.length ? ' (' + ops.length + ')' : ''));
+    box.appendChild(tit);
+    if (!elenco.righe.length) { box.appendChild(el('p', 'vuoto', 'Nessun elenco caricato. Gli uffici lo caricano dal Menu ☰.')); return; }
+    if (!ops.length) { box.appendChild(el('p', 'vuoto', 'Nessun operatore assegnato a questa postazione nell\'elenco.')); return; }
+    ops.forEach(function (o) {
+      var r = registrazione(o.post, o.nome);
+      var card = el('div', 'op' + (r ? ' ' + r.esito : ''));
+      var testa = el('div', 'op-n', o.nome);
+      if (o.turno) testa.appendChild(el('span', 'op-t', o.turno));
+      card.appendChild(testa);
+      card.appendChild(el('div', 'op-s', r ? ({ presente: 'Presente dalle ', ritardo: 'Arrivato in ritardo alle ', assente: 'Assente, segnato alle ' }[r.esito] + r.ora + (r.nota ? ' · ' + r.nota : '')) : 'Non ancora registrato'));
+      var riga = el('div', 'chips set');
+      ESITI.forEach(function (e) {
+        var b = el('button', 'chip'); b.type = 'button'; b.textContent = e.nome;
+        b.setAttribute('aria-pressed', String(!!r && r.esito === e.id));
+        b.addEventListener('click', function () {
+          if (r && r.esito === e.id) togli(o); else segna(x, o, e.id, e.id === 'presente' ? '' : (r ? r.nota : ''));
+          disegnaOperatori(x); aggiornaElencoPresenze();
+        });
+        riga.appendChild(b);
+      });
+      card.appendChild(riga);
+      if (r && r.esito !== 'presente') {
+        var nota = document.createElement('input');
+        nota.type = 'text'; nota.className = 'nota'; nota.maxLength = 300; nota.value = r.nota || '';
+        nota.placeholder = r.esito === 'ritardo' ? 'Nota (es. arrivato alle 9:20, traffico)' : 'Nota (es. non si è presentato, avvisato alle 8:10)';
+        nota.setAttribute('aria-label', 'Nota per ' + o.nome);
+        nota.addEventListener('change', function () { segna(x, o, r.esito, nota.value); });
+        card.appendChild(nota);
+        var wa = el('button', 'act wa', 'Segnala su WhatsApp'); wa.type = 'button';
+        wa.addEventListener('click', function () { var rr = segna(x, o, r.esito, nota.value); whatsapp(messaggio(x, rr)); });
+        card.appendChild(wa);
+      }
+      box.appendChild(card);
+    });
+  }
+  function aggiornaElencoPresenze() { aggiorna(); }
+
+  // -- parte degli uffici (Menu) --
+  function statoUffici() {
+    $('uf-elenco').textContent = elenco.righe.length
+      ? 'Elenco: ' + elenco.righe.length + ' operatori' + (elenco.file ? ' · ' + elenco.file : '') + (elenco.caricato ? ' · caricato il ' + new Date(elenco.caricato).toLocaleDateString('it-IT') : '')
+      : 'Nessun elenco operatori caricato.';
+    $('uf-reg').textContent = 'Registro presenze: ' + presenze.length + (presenze.length === 1 ? ' riga' : ' righe') + ' su questo telefono.';
+    $('btn-esporta').disabled = !presenze.length; $('btn-svuota').disabled = !presenze.length;
+  }
+  function usaElenco(nuovo) {
+    elenco = nuovo; scriviK(K_OP, elenco); statoUffici();
+    var cod = {}; presidi.forEach(function (x) { cod[norm(x.p.codice)] = 1; });
+    var orfani = elenco.righe.filter(function (o) { return !cod[o.post]; }).length;
+    toast('Elenco caricato: ' + elenco.righe.length + ' operatori' + (orfani ? ' (' + orfani + ' con postazione non presente sulla mappa)' : '') + '.', 6000);
+    if (selezionato) disegnaOperatori(selezionato);
+  }
+  $('file-op').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 1024 * 1024) { toast('File troppo grande (massimo 1 MB).'); e.target.value = ''; return; }
+    var rd = new FileReader();
+    rd.onload = function () { try { usaElenco(leggiElenco(rd.result, f.name)); } catch (err) { toast('Elenco non caricato. ' + err.message, 8000); } e.target.value = ''; };
+    rd.onerror = function () { toast('Il file non si legge.'); e.target.value = ''; };
+    rd.readAsText(f);
+  });
+  $('btn-carica').addEventListener('click', function () { $('file-op').click(); });
+  $('btn-prova').addEventListener('click', function () {
+    fetch('data/operatori_demo.csv', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) { usaElenco(leggiElenco(t, 'elenco di prova (fittizio)')); })
+      .catch(function () { toast('Elenco di prova non disponibile.'); });
+  });
+  function csv(v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+  $('btn-esporta').addEventListener('click', function () {
+    var righe = [['Data', 'Ora registrazione', 'Postazione', 'Servizio', 'Zona', 'Operatore', 'Turno previsto', 'Esito', 'Nota']].concat(
+      presenze.slice().sort(function (a, b) { return (a.giorno + a.post + a.operatore).localeCompare(b.giorno + b.post + b.operatore); })
+        .map(function (r) { return [giornoIt(r.giorno), r.ora, r.post, r.servizio, r.zona, r.operatore, r.turno, r.esito, r.nota]; }));
+    var testo = '﻿' + righe.map(function (r) { return r.map(csv).join(';'); }).join('\r\n') + '\r\n';
+    var nome = 'registro-presenze-' + oggi() + '.csv';
+    if (PONTE) { PONTE.condividiFile(nome, testo); return; }
+    var blob = new Blob([testo], { type: 'text/csv;charset=utf-8' });
+    var file = (window.File ? new File([blob], nome, { type: 'text/csv' }) : null);
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: nome }).catch(function () {}); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  var conferma = { svuota: 0, togli: 0 };
+  function dueTocchi(btn, chiave, testo, azione) {
+    btn.addEventListener('click', function () {
+      if (Date.now() - conferma[chiave] < 4000) { conferma[chiave] = 0; btn.textContent = testo; azione(); return; }
+      conferma[chiave] = Date.now(); btn.textContent = 'Tocca di nuovo per confermare';
+      setTimeout(function () { if (conferma[chiave]) { conferma[chiave] = 0; btn.textContent = testo; } }, 4000);
+    });
+  }
+  dueTocchi($('btn-svuota'), 'svuota', 'Svuota il registro (dopo l\'invio)', function () {
+    presenze = []; scriviK(K_PR, presenze); statoUffici(); if (selezionato) disegnaOperatori(selezionato); toast('Registro svuotato.');
+  });
+  dueTocchi($('btn-togli'), 'togli', 'Cancella l\'elenco operatori', function () {
+    elenco = { file: '', caricato: '', righe: [] }; scriviK(K_OP, elenco); statoUffici(); if (selezionato) disegnaOperatori(selezionato); toast('Elenco operatori cancellato da questo telefono.');
+  });
+  $('wa-num').value = String(leggiK(K_WA, '') || '');
+  $('wa-num').addEventListener('change', function (e) { var n = e.target.value.replace(/[^\d+ ]/g, '').slice(0, 20); e.target.value = n; scriviK(K_WA, n); });
+  statoUffici();
+
 
   if (!APK && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {
