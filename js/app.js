@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.7.3',
+    versione: '0.8.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -516,6 +516,14 @@
   var K_OP = 'gisfiera.operatori.v1', K_PR = 'gisfiera.presenze.v1', K_WA = 'gisfiera.wa.v1';
   var ESITI = [{ id: 'presente', nome: 'Presente' }, { id: 'ritardo', nome: 'Ritardo' }, { id: 'assente', nome: 'Assente' }];
   var PONTE = (APK && window.AndroidGis) ? window.AndroidGis : null;
+  // I nomi degli operatori vivono SOLO nell'app installata. Sul sito (pubblico, con la memoria del
+  // browser condivisa con gli altri siti dello stesso indirizzo) la funzione e' spenta e ogni
+  // elenco o registro rimasto da versioni precedenti viene cancellato.
+  var NOMI = APK;
+  if (!NOMI) {
+    try { [K_OP, K_PR, K_WA].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* memoria non disponibile */ }
+    $('uf-nomi').hidden = true; $('uf-solo-app').hidden = false; $('d-op').hidden = true;
+  }
   function leggiK(k, vuoto) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? vuoto : v; } catch (e) { return vuoto; } }
   function scriviK(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Memoria del telefono piena: dato non salvato.', 6000); return false; } }
   var elenco = leggiK(K_OP, null);            // {file, caricato, righe:[{post, nome, turno}]}
@@ -602,6 +610,7 @@
 
   function disegnaOperatori(x) {
     var box = $('d-op'); box.textContent = '';
+    if (!NOMI) return;
     var ops = operatoriDi(x);
     var tit = el('span', 'hint', 'Operatori previsti' + (ops.length ? ' (' + ops.length + ')' : ''));
     box.appendChild(tit);
@@ -657,6 +666,7 @@
     $('btn-esporta-punti').disabled = !aggiunti.length;
   }
   function usaElenco(nuovo) {
+    if (!NOMI) return;
     elenco = nuovo; scriviK(K_OP, elenco); statoUffici();
     var cod = {}; presidi.forEach(function (x) { cod[norm(x.p.codice)] = 1; });
     var orfani = elenco.righe.filter(function (o) { return !cod[o.post]; }).length;

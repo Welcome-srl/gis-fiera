@@ -75,6 +75,8 @@
   <p id="off-msg" class="hint" role="status" aria-live="polite">Preparazione dell'uso senza rete…</p>
   <p class="hint">Senza rete la mappa di base mostra solo le zone già viste; sagome e presidi ci sono sempre.</p>
   <h3 class="sez">Uffici</h3>
+  <p id="uf-solo-app" class="hint" hidden>Elenco operatori e presenze sono disponibili solo nell'app installata sul telefono: sul sito non si caricano e non si conservano nomi.</p>
+  <div id="uf-nomi">
   <p id="uf-elenco" class="hint"></p>
   <input id="file-op" type="file" accept=".csv,text/csv,text/plain" hidden>
   <button id="btn-carica" class="act">Carica l'elenco operatori (CSV)</button>
@@ -83,12 +85,13 @@
   <p id="uf-reg" class="hint"></p>
   <button id="btn-esporta" class="act">Esporta e invia il registro presenze</button>
   <button id="btn-svuota" class="act sec">Svuota il registro (dopo l'invio)</button>
-  <p id="uf-punti" class="hint"></p>
-  <button id="btn-esporta-punti" class="act sec">Esporta le postazioni aggiunte</button>
   <label class="campo">Numero WhatsApp del coordinatore (facoltativo, con prefisso 39)
     <input id="wa-num" type="tel" inputmode="tel" autocomplete="off" placeholder="39…">
   </label>
   <p class="hint">Elenco e registro restano solo su questo telefono. Senza numero, WhatsApp fa scegliere il destinatario.</p>
+  </div>
+  <p id="uf-punti" class="hint"></p>
+  <button id="btn-esporta-punti" class="act sec">Esporta le postazioni aggiunte</button>
   <h3 class="sez">Demo</h3>
   <button id="btn-reset" class="act sec">Ripristina gli stati della demo</button>
   <button id="btn-update" class="act sec">Aggiorna i dati adesso</button>

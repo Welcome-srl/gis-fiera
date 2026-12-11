@@ -87,7 +87,7 @@ queste postazioni (non usarlo nell'elenco ufficiale) e un numero eliminato non v
 postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
 ufficiale (`data/presidi_demo.geojson`).
 
-## Operatori e presenze
+## Operatori e presenze (solo app installata)
 
 - **Elenco operatori.** Gli uffici lo caricano da *Menu ☰ → Uffici → Carica l'elenco operatori (CSV)*.
   Colonne: `postazione` (il codice del presidio, es. `C-S01`), `cognome`, `nome` (oppure una sola
@@ -102,9 +102,11 @@ ufficiale (`data/presidi_demo.geojson`).
 
 **L'elenco reale degli operatori non va mai messo in questo repository**: contiene dati personali e
 il repository è pubblico. Elenco e registro restano solo sul telefono su cui sono stati caricati.
-Per i nomi veri usare l'**app installata (APK)**, che ha una memoria tutta sua. La versione web su
-`welcome-srl.github.io` condivide la memoria del browser con ogni altro sito pubblicato sotto lo
-stesso indirizzo: va bene per la demo, non per elenchi reali.
+**Operatori e presenze esistono solo nell'app installata (APK).** Sul sito pubblico
+`welcome-srl.github.io` la funzione è spenta: non si possono caricare elenchi, non si registrano
+presenze e ogni dato di questo tipo rimasto nel browser da versioni precedenti viene cancellato
+all'apertura. Il motivo: la memoria del browser è condivisa con ogni altro sito pubblicato sotto lo
+stesso indirizzo, mentre l'app ha una memoria tutta sua.
 La parte "Uffici" in questa demo non ha password: una password scritta in un'app pubblica non
 proteggerebbe nulla. La protezione va aggiunta quando la funzione entra nell'app privata.
 

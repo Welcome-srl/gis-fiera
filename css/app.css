@@ -201,3 +201,6 @@ h2,.sez,.lnk,.row .c{color:var(--blu)}
 .chips.scelta{flex-wrap:wrap;overflow:visible;margin-bottom:6px}
 .chips.scelta .chip[aria-checked=true]{border-bottom:3px solid var(--az);font-weight:700}
 .chips.scelta .chip{text-decoration:none;color:var(--blu)}
+
+/* un elemento nascosto resta nascosto, qualunque sia la sua classe */
+[hidden]{display:none!important}
