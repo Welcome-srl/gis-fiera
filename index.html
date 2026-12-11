@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://servizigis.regione.emilia-romagna.it; connect-src 'self' https://welcome-srl.github.io; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://servizigis.regione.emilia-romagna.it; connect-src 'self' data: https://welcome-srl.github.io; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="noindex, nofollow">
 <title>GIS Fiera Rimini – Demo</title>
@@ -34,6 +34,7 @@
   <button id="btn-list" class="lnk" aria-expanded="false" aria-controls="list">Elenco</button>
 </nav>
 
+<button id="btn-segnala" class="segnala" aria-controls="segn" aria-expanded="false">Segnala</button>
 <button id="btn-add" class="fab add" aria-pressed="false" aria-label="Aggiungi una postazione toccando la mappa">＋</button>
 <button id="btn-loc" class="fab" aria-label="Mostra la mia posizione (solo all'esterno)">◎</button>
 
@@ -67,6 +68,23 @@
     <label class="campo">Note<input id="n-note" type="text" maxlength="300" autocomplete="off"></label>
     <button id="n-salva" class="act" disabled>Scegli prima il servizio</button>
     <button id="n-annulla" class="act sec">Annulla</button>
+  </div>
+</section>
+
+<section id="segn" class="sheet" hidden aria-label="Nuova segnalazione">
+  <div class="sheet-h"><h2>Segnalazione</h2><button class="ico" data-close="segn" aria-label="Chiudi segnalazione">✕</button></div>
+  <div class="form">
+    <input id="s-foto" type="file" accept="image/*" capture="environment" hidden>
+    <img id="s-ant" class="ant" alt="Anteprima della foto" hidden>
+    <button id="s-scatta" class="act" type="button">Scatta la foto</button>
+    <button id="s-togli" class="act sec" type="button" hidden>Togli la foto</button>
+    <span class="hint" id="s-serv-t">Tipo di servizio (obbligatorio)</span>
+    <div id="s-serv" class="chips set scelta" role="radiogroup" aria-labelledby="s-serv-t"></div>
+    <label class="campo">Area di pertinenza (obbligatoria)<select id="s-area"></select></label>
+    <label class="campo">Casistica (obbligatoria)<select id="s-caso"></select></label>
+    <label class="campo">Descrizione<textarea id="s-desc" rows="3" maxlength="600" placeholder="Cosa è successo, in poche parole"></textarea></label>
+    <button id="s-invia" class="act" type="button" disabled>Invia con WhatsApp</button>
+    <p id="s-msg" class="hint" role="status" aria-live="polite"></p>
   </div>
 </section>
 

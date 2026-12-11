@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
+import android.util.Base64
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -30,6 +32,8 @@ class MainActivity : Activity() {
     private var geoOrigine: String? = null
     private var geoRisposta: GeolocationPermissions.Callback? = null
     private var sceltaFile: ValueCallback<Array<Uri>>? = null
+    private var fotoFile: File? = null
+    private var fotoUri: Uri? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,12 +83,44 @@ class MainActivity : Activity() {
             ): Boolean {
                 sceltaFile?.onReceiveValue(null)
                 sceltaFile = filePathCallback
+                fotoFile = null
+                fotoUri = null
+                val vuoleFoto = fileChooserParams.acceptTypes.any { it.startsWith("image/") }
                 val scegli = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
+                    type = if (vuoleFoto) "image/*" else "*/*"
+                }
+                // Segnalazioni: si apre la fotocamera; la foto finisce in un file dell'app (non in galleria).
+                var fotocamera: Intent? = null
+                if (vuoleFoto) {
+                    try {
+                        val cartella = File(cacheDir, "foto").apply { mkdirs() }
+                        cartella.listFiles()?.forEach { it.delete() }
+                        val f = File(cartella, "foto-${System.currentTimeMillis()}.jpg")
+                        val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+                        fotoFile = f
+                        fotoUri = uri
+                        fotocamera = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                            putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    } catch (e: Exception) {
+                        fotocamera = null
+                    }
                 }
                 return try {
-                    startActivityForResult(Intent.createChooser(scegli, "Scegli il file"), RICHIESTA_FILE)
+                    if (fotocamera != null && fileChooserParams.isCaptureEnabled) {
+                        try {
+                            startActivityForResult(fotocamera, RICHIESTA_FILE)
+                        } catch (e: Exception) {
+                            // nessuna app fotocamera: si ripiega sulla scelta di un'immagine
+                            startActivityForResult(Intent.createChooser(scegli, "Scegli la foto"), RICHIESTA_FILE)
+                        }
+                    } else {
+                        val scelta = Intent.createChooser(scegli, "Scegli il file")
+                        if (fotocamera != null) scelta.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(fotocamera))
+                        startActivityForResult(scelta, RICHIESTA_FILE)
+                    }
                     true
                 } catch (e: Exception) {
                     sceltaFile = null
@@ -126,7 +162,14 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != RICHIESTA_FILE) return
-        sceltaFile?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+        var scelti = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+        val f = fotoFile
+        val u = fotoUri
+        // la fotocamera non restituisce un indirizzo: la foto e' nel file preparato prima
+        if ((scelti == null || scelti.isEmpty()) && resultCode == RESULT_OK && f != null && u != null && f.length() > 0) {
+            scelti = arrayOf(u)
+        }
+        sceltaFile?.onReceiveValue(scelti)
         sceltaFile = null
     }
 
@@ -138,6 +181,23 @@ class MainActivity : Activity() {
             runOnUiThread {
                 try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) { /* nessuna app adatta */ }
             }
+        }
+
+        @JavascriptInterface
+        fun condividiFoto(nome: String, base64: String, testo: String) {
+            if (base64.length > 12_000_000) return                 // circa 9 MB di immagine: oltre non e' una foto ridotta
+            val sicuro = nome.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifEmpty { "segnalazione.jpg" }
+            try {
+                val byte = Base64.decode(base64, Base64.DEFAULT)
+                // si accetta solo un JPEG vero (FF D8 all'inizio)
+                if (byte.size < 4 || byte[0] != 0xFF.toByte() || byte[1] != 0xD8.toByte()) return
+                val cartella = File(cacheDir, "esporta").apply { mkdirs() }
+                cartella.listFiles()?.forEach { it.delete() }
+                val file = File(cartella, if (sicuro.endsWith(".jpg")) sicuro else "$sicuro.jpg")
+                file.writeBytes(byte)
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+                runOnUiThread { inviaFoto(uri, testo.take(2000)) }
+            } catch (e: Exception) { /* foto non scritta */ }
         }
 
         @JavascriptInterface
@@ -160,6 +220,21 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) { /* file non scritto */ }
         }
+    }
+
+    /** Passa a WhatsApp (o all'app scelta) la foto della segnalazione con il suo testo. */
+    private fun inviaFoto(uri: Uri, testo: String) {
+        fun intento(pacchetto: String?) = Intent(Intent.ACTION_SEND).apply {
+            type = "image/jpeg"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, testo)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (pacchetto != null) setPackage(pacchetto)
+        }
+        for (p in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+            try { startActivity(intento(p)); return } catch (e: Exception) { /* non installato: si prova il successivo */ }
+        }
+        try { startActivity(Intent.createChooser(intento(null), "Invia la segnalazione")) } catch (e: Exception) { /* nessuna app adatta */ }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

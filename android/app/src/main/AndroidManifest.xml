@@ -9,6 +9,15 @@
         android:name="android.hardware.location.gps"
         android:required="false" />
 
+    <!-- Per aprire direttamente WhatsApp con la segnalazione (se manca, si apre la scelta delle app) -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

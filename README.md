@@ -87,6 +87,21 @@ queste postazioni (non usarlo nell'elenco ufficiale) e un numero eliminato non v
 postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
 ufficiale (`data/presidi_demo.geojson`).
 
+## Segnalazioni con foto
+
+Il pulsante **Segnala** apre un modulo: si scatta la foto, si sceglie il tipo di servizio (gli stessi
+sei del selettore), l'area di pertinenza (un padiglione oppure una delle altre aree) e la casistica,
+si aggiunge una descrizione e si tocca *Invia con WhatsApp*. L'app prepara foto e testo; la chat si
+sceglie e l'invio si conferma dentro WhatsApp.
+
+- La foto viene ridotta a 1600 px e passa dall'app a WhatsApp sul telefono: non viene caricata su
+  nessun server e non resta salvata nell'app dopo l'invio.
+- Nell'app installata la foto si scatta con la fotocamera del telefono e non finisce in galleria.
+- Gli elenchi delle **aree** e delle **casistiche** sono provvisori: stanno in `CFG.aree` e
+  `CFG.casi` dentro `js/app.js`. I padiglioni arrivano dai dati della mappa.
+- Sul sito l'invio con foto usa la condivisione del sistema, se il browser la offre; altrimenti parte
+  solo il testo.
+
 ## Piano operativo (solo app installata)
 
 *Menu ☰ → Uffici → Carica il piano operativo (Excel)* legge direttamente il file `.xlsx` del piano,

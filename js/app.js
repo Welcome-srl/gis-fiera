@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.9.0',
+    versione: '0.10.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -11,6 +11,13 @@
     orto: { url: 'https://servizigis.regione.emilia-romagna.it/wms/agea2020_rgb', layer: 'Agea2020_RGB' },
     dati: { padiglioni: 'data/padiglioni.geojson', presidi: 'data/presidi_demo.geojson' },
     stati: ['attivo', 'scoperto', 'chiuso'],
+    // Segnalazioni: elenchi PROVVISORI, da sostituire con i nomi definitivi.
+    // Le aree si aggiungono ai padiglioni, che arrivano dai dati della mappa.
+    aree: ['Ingresso Sud', 'Ingresso Est', 'Ingresso Ovest', 'Hall centrale', 'Viale A', 'Viale B', 'Viale C', 'Viale D',
+           'Parcheggio Sud', 'Parcheggio Est', 'Parcheggio Ovest', 'Area esterna', 'Stazione Riminifiera', 'Intero quartiere', 'Altro'],
+    casi: ['Accesso non autorizzato', 'Titolo di accesso non valido', 'Comportamento scorretto', 'Danno a strutture o allestimenti',
+           'Guasto o impianto non funzionante', 'Ostacolo o pericolo sul percorso', 'Pulizia e decoro', 'Oggetto smarrito o ritrovato',
+           'Malore o infortunio', 'Viabilità e parcheggi', 'Altro'],
     // Servizi: il selettore in alto mostra un solo gruppo alla volta (o tutti)
     servizi: [
       { id: 'controlli', nome: 'Controlli', esteso: 'Area controlli', sigla: 'C' },
@@ -91,8 +98,9 @@
     return { color: '#5B6573', weight: 1, dashArray: '4 4', fillColor: '#5B6573', fillOpacity: 0.05 };
   }
 
+  var padNomi = [];      // nomi dei padiglioni presenti sulla mappa (per le segnalazioni)
   function disegnaPadiglioni(fc) {
-    gPad.clearLayers(); gPark.clearLayers(); gIng.clearLayers();
+    gPad.clearLayers(); gPark.clearLayers(); gIng.clearLayers(); padNomi = [];
     var scartati = 0;
     ((fc && fc.features) || []).forEach(function (f) {
       try {
@@ -110,6 +118,7 @@
         if (p.tipo === 'parcheggio') {
           lyr.bindTooltip(etichetta(p.etichetta), { permanent: true, direction: 'center', className: 'lbl p' }).addTo(gPark);
         } else {
+          if (p.tipo === 'padiglione' && typeof p.id === 'string') padNomi.push(p.id);
           if (p.tipo === 'padiglione') lyr.bindTooltip(etichetta(p.etichetta), { permanent: true, direction: 'center', className: 'lbl' + (p.sagoma === 'stimata' ? ' m' : '') });
           lyr.addTo(gPad);
         }
@@ -312,7 +321,7 @@
   }
 
   // --- Pannelli --------------------------------------------------------------
-  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null };
+  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala' };
   function apri(id) {
     Object.keys(PANNELLI).forEach(function (k) { if (k !== id) chiudi(k, true); });
     $(id).hidden = false;
@@ -943,6 +952,101 @@
   $('wa-num').addEventListener('change', function (e) { var n = e.target.value.replace(/[^\d+ ]/g, '').slice(0, 20); e.target.value = n; scriviK(K_WA, n); });
   statoUffici();
 
+
+  // --- Segnalazioni con foto --------------------------------------------------
+  // Foto scattata dal telefono, tipo di servizio, area, casistica; invio con WhatsApp.
+  // Nulla viene caricato su server: la foto passa dall'app a WhatsApp sul telefono.
+  var segn = { servizio: '', foto: '' };          // foto = data URL JPEG ridotta
+  function opzioni(sel, gruppi) {
+    sel.textContent = '';
+    var vuota = el('option', null, 'Scegli…'); vuota.value = ''; sel.appendChild(vuota);
+    gruppi.forEach(function (g) {
+      var og = document.createElement('optgroup'); og.label = g[0];
+      g[1].forEach(function (v) { var o = el('option', null, v); o.value = v; og.appendChild(o); });
+      if (g[1].length) sel.appendChild(og);
+    });
+  }
+  function prontaSegn() {
+    var ok = ha(SERVIZIO, segn.servizio) && $('s-area').value && $('s-caso').value;
+    $('s-invia').disabled = !ok;
+    $('s-invia').textContent = ok ? (segn.foto ? 'Invia con WhatsApp' : 'Invia con WhatsApp (senza foto)') : 'Completa i campi obbligatori';
+  }
+  function mostraFoto() {
+    $('s-ant').hidden = !segn.foto; if (segn.foto) $('s-ant').src = segn.foto; else $('s-ant').removeAttribute('src');
+    $('s-togli').hidden = !segn.foto; $('s-scatta').textContent = segn.foto ? 'Scatta di nuovo' : 'Scatta la foto';
+    prontaSegn();
+  }
+  function apriSegnalazione() {
+    segn = { servizio: '', foto: '' };
+    var box = $('s-serv'); box.textContent = '';
+    CFG.servizi.forEach(function (v) {
+      var b = el('button', 'chip sv'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+      b.appendChild(el('span', 'sg', v.sigla)); b.appendChild(document.createTextNode(v.esteso));
+      b.addEventListener('click', function () {
+        segn.servizio = v.id;
+        Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-checked', String(c === b)); });
+        prontaSegn();
+      });
+      box.appendChild(b);
+    });
+    var pad = padNomi.slice().sort(function (a, b) { return a.localeCompare(b, 'it', { numeric: true }); }).map(function (n) { return 'Padiglione ' + n; });
+    opzioni($('s-area'), [['Padiglioni', pad], ['Altre aree', CFG.aree]]);
+    opzioni($('s-caso'), [['Casistica', CFG.casi]]);
+    $('s-desc').value = ''; $('s-msg').textContent = ''; $('s-foto').value = '';
+    mostraFoto();
+    apri('segn');
+  }
+  $('btn-segnala').addEventListener('click', function () { if ($('segn').hidden) apriSegnalazione(); else chiudi('segn'); });
+  $('s-area').addEventListener('change', prontaSegn);
+  $('s-caso').addEventListener('change', prontaSegn);
+  $('s-scatta').addEventListener('click', function () { $('s-foto').click(); });
+  $('s-togli').addEventListener('click', function () { segn.foto = ''; $('s-foto').value = ''; mostraFoto(); });
+  $('s-foto').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type || '')) { $('s-msg').textContent = 'Il file scelto non è una foto.'; e.target.value = ''; return; }
+    if (f.size > 30 * 1024 * 1024) { $('s-msg').textContent = 'Foto troppo grande.'; e.target.value = ''; return; }
+    $('s-msg').textContent = 'Preparo la foto…';
+    var rd = new FileReader();
+    rd.onerror = function () { $('s-msg').textContent = 'La foto non si legge.'; };
+    rd.onload = function () {
+      var img = new Image();
+      img.onerror = function () { $('s-msg').textContent = 'La foto non si apre: riprova.'; };
+      img.onload = function () {
+        // riduzione a 1600 px sul lato lungo: leggera da inviare, leggibile su WhatsApp
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        try { segn.foto = c.toDataURL('image/jpeg', 0.82); $('s-msg').textContent = ''; } catch (err) { segn.foto = ''; $('s-msg').textContent = 'Foto non utilizzabile: riprova.'; }
+        mostraFoto();
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+  function testoSegnalazione() {
+    var d = new Date(), g = due(d.getDate()) + '/' + due(d.getMonth() + 1) + '/' + d.getFullYear();
+    var desc = $('s-desc').value.replace(/\s+/g, ' ').trim().slice(0, 600);
+    return 'SEGNALAZIONE – ' + g + ' ore ' + adesso() + '\n' +
+      'Servizio: ' + SERVIZIO[segn.servizio].esteso + '\n' +
+      'Area: ' + $('s-area').value + '\n' +
+      'Casistica: ' + $('s-caso').value +
+      (desc ? '\nDescrizione: ' + desc : '') + '\n(inviata da GIS Fiera)';
+  }
+  $('s-invia').addEventListener('click', function () {
+    if (!ha(SERVIZIO, segn.servizio) || !$('s-area').value || !$('s-caso').value) return;
+    var testo = testoSegnalazione(), d = new Date();
+    var nome = 'segnalazione-' + oggi() + '-' + due(d.getHours()) + due(d.getMinutes()) + due(d.getSeconds()) + '.jpg';
+    function fatto() { chiudi('segn'); toast('In WhatsApp scegli la chat e premi invia.', 7000); }
+    if (!segn.foto) { whatsapp(testo); fatto(); return; }
+    if (PONTE && typeof PONTE.condividiFoto === 'function') { PONTE.condividiFoto(nome, segn.foto.split(',')[1] || '', testo); fatto(); return; }
+    // sito: condivisione del sistema (in Chrome per Android si sceglie WhatsApp)
+    fetch(segn.foto).then(function (r) { return r.blob(); }).then(function (blob) {
+      var file = new File([blob], nome, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: testo }).then(fatto, function () {});
+      $('s-msg').textContent = 'Questo browser non sa passare la foto a WhatsApp: invio solo il testo. Per le foto usa l\'app installata.';
+      whatsapp(testo);
+    }).catch(function () { $('s-msg').textContent = 'Invio non riuscito: riprova.'; });
+  });
 
   if (!APK && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {

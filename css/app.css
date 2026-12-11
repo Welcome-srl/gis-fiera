@@ -218,3 +218,14 @@ body.con-piano{--demo:48px}
 .op-m{font-size:12px;color:var(--grigio);margin-top:2px}
 #nuovo.solo-serv .campo{display:none}
 #d-piano .act{margin:0 0 8px}
+
+/* Segnalazioni con foto: il pulsante e' l'unico blocco azzurro fisso della schermata */
+.segnala{position:fixed;left:10px;bottom:calc(var(--bar) + var(--sab) + 44px);min-width:112px;height:48px;padding:0 16px;background:var(--az);color:var(--blu);
+  border:1px solid var(--az);font:700 14px/1 var(--tit);letter-spacing:.14em;text-transform:uppercase;z-index:1000}
+.leaflet-bottom.leaflet-left{margin-bottom:100px}
+#segn{max-height:78vh;overflow-y:auto}
+#segn>*{flex:none}
+.ant{display:block;width:100%;max-height:220px;object-fit:contain;background:#F3F5F7;border:1px solid var(--filo);margin:0 0 8px}
+.campo textarea{width:100%;margin:8px 0 0;padding:8px;font:inherit;color:var(--ink);background:#fff;border:0;border-bottom:1px solid var(--filo);border-radius:0;resize:vertical}
+.campo textarea:focus,.campo select:focus{border-bottom-color:var(--az)}
+#segn .sheet-h,#nuovo .sheet-h{position:sticky;top:0;background:var(--bianco);z-index:2}
