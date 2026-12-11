@@ -98,3 +98,6 @@ sincronizza nulla, e resta in vigore anche se il dato cambia finché non si ripr
 
 `data/padiglioni.geojson` deriva da OpenStreetMap: chi lo ridistribuisce deve mantenere
 l'attribuzione e la licenza ODbL.
+
+© 2026 Welcome S.r.l. – tutti i diritti riservati sul codice dell'app (`index.html`, `css/`, `js/`,
+`sw.js`, `tools/`). App a uso interno. Restano escluse le parti di terzi elencate nella tabella qui sopra.
