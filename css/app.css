@@ -1,21 +1,32 @@
 /* Welcome S.r.l. – registro operativo: 85% bianco, un solo accento azzurro, filetti, angoli vivi */
 :root{
-  --az:#0098DA; --blu:#000C24; --bianco:#fff; --filo:#D5DAE1; --grigio:#5B6577;
-  --scoperto:#C62A1B; --chiuso:#5B6577;
-  --tit:"Brandon Grotesque","Josefin Sans","Century Gothic","Trebuchet MS",sans-serif;
-  --txt:Calibri,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --top:48px; --demo:24px; --serv:52px; --bar:56px;
+  /* token delle linee guida Welcome (design system v1) */
+  --az:#0098DA;        /* cyan-500: il colore Welcome, poco e deciso */
+  --az7:#0074A8;       /* cyan-700: azzurro per il testo piccolo */
+  --blu:#000C24;       /* navy-900: solo testo (titoli, dati), mai fondi */
+  --ink:#1F1F1F;       /* testo corrente */
+  --bianco:#fff; --filo:#D9DEE3; --grigio:#5B6573;
+  --scoperto:#C62828;  /* red-700: sempre con la parola, mai solo colore */
+  --chiuso:#5B6573;
+  --tit:"Brandon Grotesque","Josefin Sans",Calibri,Arial,sans-serif;
+  --txt:Calibri,Carlito,"Lato",Arial,sans-serif;
+  --lama:6px; --top:48px; --demo:24px; --serv:52px; --bar:56px;
   --sab:env(safe-area-inset-bottom,0px);
 }
+@font-face{font-family:"Josefin Sans";font-weight:400;font-display:swap;src:url(../fonts/josefin-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Josefin Sans";font-weight:600;font-display:swap;src:url(../fonts/josefin-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Josefin Sans";font-weight:700;font-display:swap;src:url(../fonts/josefin-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Lato";font-weight:400;font-display:swap;src:url(../fonts/lato-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Lato";font-weight:700;font-display:swap;src:url(../fonts/lato-latin-700-normal.woff2) format("woff2")}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font:16px/1.35 var(--txt);color:var(--blu);background:var(--bianco);overflow:hidden;-webkit-text-size-adjust:100%}
+body{font:16px/1.35 var(--txt);color:var(--ink);background:var(--bianco);overflow:hidden;-webkit-text-size-adjust:100%}
 h2{font:600 15px/1 var(--tit);letter-spacing:.12em;text-transform:uppercase;margin:0;flex:1}
 button,select{font:inherit;color:inherit;border-radius:0}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--az);outline-offset:2px}
 
-.top{position:fixed;inset:0 0 auto 0;height:var(--top);display:flex;align-items:center;justify-content:space-between;
+.top{position:fixed;inset:var(--lama) 0 auto 0;height:var(--top);display:flex;align-items:center;justify-content:space-between;
   padding:0 8px 0 16px;background:var(--bianco);border-bottom:1px solid var(--blu);z-index:1100}
 .brand{display:flex;align-items:baseline;gap:12px;min-width:0}
 .brand-w{font:700 15px/1 var(--tit);letter-spacing:.22em}
@@ -25,17 +36,17 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .net.off{color:var(--scoperto);font-weight:700}
 .ico{width:48px;height:48px;background:none;border:0;font-size:20px;line-height:1}
 
-.demo{position:fixed;inset:var(--top) 0 auto 0;height:var(--demo);line-height:var(--demo);padding:0 16px;
+.demo{position:fixed;inset:calc(var(--lama) + var(--top)) 0 auto 0;height:var(--demo);line-height:var(--demo);padding:0 16px;
   font-size:12px;letter-spacing:.04em;color:var(--grigio);background:var(--bianco);border-bottom:1px solid var(--filo);z-index:1090;white-space:nowrap;overflow:hidden}
 .demo strong{color:var(--blu)}
 
-.servizi{position:fixed;inset:calc(var(--top) + var(--demo)) 0 auto 0;height:var(--serv);align-items:center;padding:0 8px;
+.servizi{position:fixed;inset:calc(var(--lama) + var(--top) + var(--demo)) 0 auto 0;height:var(--serv);align-items:center;padding:0 8px;
   background:var(--bianco);border-bottom:1px solid var(--blu);z-index:1090}
 .chip.sv .sg{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 var(--txt);color:#fff;background:var(--blu)}
 .chips.servizi .chip.sv[aria-pressed=false]{color:var(--blu);text-decoration:none}
 .leaflet-bottom.leaflet-left{margin-bottom:30px}
 .chip.sv[aria-pressed=true]{border-color:var(--blu);border-bottom:3px solid var(--az)}
-#map{position:fixed;inset:calc(var(--top) + var(--demo) + var(--serv)) 0 calc(var(--bar) + var(--sab)) 0;background:#EEF1F4;z-index:1}
+#map{position:fixed;inset:calc(var(--lama) + var(--top) + var(--demo) + var(--serv)) 0 calc(var(--bar) + var(--sab)) 0;background:#EEF1F4;z-index:1}
 .leaflet-container{font:13px/1.3 var(--txt)}
 .leaflet-bar,.leaflet-bar a,.leaflet-control-layers,.leaflet-tooltip{border-radius:0!important;box-shadow:none!important}
 .leaflet-bar,.leaflet-control-layers{border:1px solid var(--blu)!important}
@@ -77,7 +88,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sheet{position:fixed;inset:auto 0 0 0;max-height:62vh;display:flex;flex-direction:column;background:var(--bianco);border-top:2px solid var(--blu);
   padding-bottom:var(--sab);z-index:1200;overflow:hidden}
 .sheet[hidden]{display:none}
-.sheet.menu{inset:var(--top) 0 0 auto;width:min(340px,88vw);max-height:none;border-top:0;border-left:2px solid var(--blu);padding:0 16px 16px;overflow-y:auto}
+.sheet.menu{inset:calc(var(--lama) + var(--top)) 0 0 auto;width:min(340px,88vw);max-height:none;border-top:0;border-left:2px solid var(--blu);padding:0 16px 16px;overflow-y:auto}
 .sheet-h{display:flex;align-items:center;gap:8px;padding:0 4px 0 16px;min-height:52px;border-bottom:1px solid var(--filo);flex:none}
 .menu .sheet-h{padding-left:0;margin:0 -12px 12px 0}
 .sel{font-size:13px;color:var(--grigio);display:flex;align-items:center;gap:6px}
@@ -123,3 +134,53 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sez{font:600 13px/1 var(--tit);letter-spacing:.12em;text-transform:uppercase;margin:18px 0 10px;padding-top:12px;border-top:1px solid var(--blu)}
 .campo{display:block;font-size:13px;color:var(--grigio);margin:4px 0 10px}
 #detail .sheet-h{position:sticky;top:0;background:var(--bianco);z-index:2}
+
+/* ---- Linee guida Welcome: registro operativo -------------------------------
+   85% bianco, un solo azzurro, blu notte solo per il testo; filetti al posto dei
+   riquadri, angoli vivi, nessuna ombra, stati sempre scritti in parola. */
+.lama{position:fixed;top:0;right:0;width:57%;height:var(--lama);background:var(--az);z-index:1101}
+.top{border-bottom:1px solid var(--filo)}
+.logo{height:28px;width:auto;display:block}
+.brand{align-items:center}
+.brand-t{font:600 12px/1 var(--tit);letter-spacing:.12em;text-transform:uppercase;color:var(--grigio);padding-left:12px;border-left:1px solid var(--filo)}
+h2,.sez,.lnk,.row .c{color:var(--blu)}
+/* la firma: ogni etichetta comincia con un filetto azzurro */
+.sheet-h h2::before,.sez::before{content:"";display:inline-block;width:48px;height:2px;margin-right:10px;vertical-align:middle;background:var(--az)}
+.sez{border-top:0;padding-top:0;margin-top:22px}
+.servizi{border-bottom:1px solid var(--filo)}
+.filters{border-top:1px solid var(--filo)}
+.sheet{border-top:1px solid var(--filo)}
+.sheet.menu{border-left:1px solid var(--filo)}
+.chip{color:var(--blu);border-color:var(--filo)}
+.chip[aria-pressed=true]{border-color:var(--filo);border-bottom:3px solid var(--az);font-weight:700}
+.chip.sv[aria-pressed=true]{border-color:var(--filo);border-bottom:3px solid var(--az)}
+/* servizio: sigla in blu notte e separatore · azzurro, come nel logo */
+.chip.sv .sg{width:auto;height:auto;background:none;color:var(--blu);font:700 14px/1 var(--tit)}
+.chip.sv .sg::after{content:"·";color:var(--az);font-weight:700;margin-left:5px}
+/* stati in parola, mai pallini o fondi */
+.chip.st{letter-spacing:.06em;font-size:12px}
+.chip.st.scoperto{color:var(--scoperto);font-weight:700}
+.chip.st.chiuso{color:var(--grigio)}
+.chips:not(.set) .chip.st[aria-pressed=false]{color:var(--grigio);font-weight:400}
+.s.attivo{box-shadow:none;color:var(--blu);font-weight:700}
+.lnk{box-shadow:none;color:var(--az7)}
+/* pulsanti: fascia azzurra con testo blu notte (6:1); secondari a filetto */
+.act{background:var(--az);border-color:var(--az);color:var(--blu);font-weight:700}
+.act.sec{background:var(--bianco);border-color:var(--filo);color:var(--blu);font-weight:400}
+.toast{background:var(--az);color:var(--blu);font-weight:700}
+.fab{border-color:var(--filo);color:var(--blu)}
+.fab.on{background:var(--az);color:var(--blu);border-color:var(--az)}
+.leaflet-bar,.leaflet-control-layers{border:1px solid var(--filo)!important}
+.leaflet-control-attribution a,.attr a{color:var(--az7)}
+/* marcatori: attivo = azzurro con sigla blu notte; scoperto e chiuso senza fondo colorato */
+.mk{color:var(--blu);font-family:var(--tit);outline:1px solid var(--blu)}
+.mk.attivo{background:var(--az)}
+.mk.scoperto{background:var(--bianco);color:var(--scoperto);border-color:var(--scoperto);outline-color:var(--scoperto)}
+.mk.sel{outline:3px solid var(--blu)}
+.me{border-radius:0;background:var(--blu);border:3px solid var(--bianco);outline:2px solid var(--az)}
+.dl dd,.meta{color:var(--ink)}
+.op-n{color:var(--blu)}
+.op.presente .op-s{color:var(--ink)}
+.nota,.campo input{border-bottom-color:var(--filo);color:var(--ink)}
+.nota:focus,.campo input:focus{border-bottom-color:var(--az)}
+.lbl{color:var(--blu)}

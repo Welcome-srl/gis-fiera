@@ -11,7 +11,7 @@ val numeroVersione = (project.findProperty("versionCode") as String?)?.toInt() ?
 val cartellaWeb = layout.buildDirectory.dir("generated/webassets")
 val copiaWeb = tasks.register<Copy>("copiaWeb") {
     from(rootProject.file("..")) {
-        include("index.html", "manifest.json", "css/**", "js/**", "vendor/**", "data/**", "icons/**")
+        include("index.html", "manifest.json", "css/**", "js/**", "vendor/**", "data/**", "icons/**", "fonts/**")
     }
     into(cartellaWeb.map { it.dir("www") })
 }

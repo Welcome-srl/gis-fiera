@@ -61,6 +61,14 @@ tra le **Releases** del repository (`gis-fiera-v<versione>.apk`). Si scarica sul
 
 Il repository è pubblico, quindi anche l'APK lo è: vale la regola "nessun dato reale".
 
+## Aspetto: linee guida Welcome
+
+L'interfaccia segue il design system Welcome (registro operativo): fondo bianco, un solo azzurro
+`#0098DA`, blu notte `#000C24` solo per il testo, filetti al posto dei riquadri, angoli vivi, la lama
+azzurra in apertura, etichette precedute dal filetto, stati sempre scritti in parola. I caratteri
+sono Brandon Grotesque e Calibri dove installati; sui telefoni si usano i ripieghi previsti,
+Josefin Sans e Lato, inclusi in `fonts/`. I colori sono in cima a `css/app.css`.
+
 ## Selettore dei servizi
 
 La riga in alto mostra un servizio alla volta: Controlli, Parcheggio, Accoglienza, Biglietteria,
@@ -140,6 +148,8 @@ sincronizza nulla, e resta in vigore anche se il dato cambia finché non si ripr
 | Mappa di base | © OpenStreetMap contributors | ODbL 1.0 |
 | Sagoma del quartiere, parcheggi, ingressi | OpenStreetMap (estratto dell'11/12/2026); sagoma da Regione Emilia-Romagna – Database Topografico Regionale | ODbL 1.0 · CC BY 4.0 |
 | Ortofoto AGEA 2020 | Servizio WMS della Regione Emilia-Romagna | da verificare |
+| Logo Welcome (`icons/logo-welcome.png`) | Welcome S.r.l. | marchio di Welcome S.r.l., tutti i diritti riservati |
+| Caratteri Josefin Sans e Lato (`fonts/`) | The Josefin Sans Project Authors · Łukasz Dziedzic | SIL Open Font License 1.1 (`fonts/LICENSE-*.txt`) |
 | Leaflet 1.9.4 | © Volodymyr Agafonkin e collaboratori | BSD 2-Clause (`vendor/leaflet/LICENSE`) |
 
 `data/padiglioni.geojson` deriva da OpenStreetMap: chi lo ridistribuisce deve mantenere

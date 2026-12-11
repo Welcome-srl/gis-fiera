@@ -4,7 +4,8 @@
         <item name="android:colorPrimary">@color/blu_notte</item>
         <item name="android:colorAccent">@color/azzurro</item>
         <item name="android:windowBackground">@color/bianco</item>
-        <item name="android:statusBarColor">@color/blu_notte</item>
+        <item name="android:statusBarColor">@color/bianco</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@color/bianco</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>

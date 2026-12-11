@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.5.0',
+    versione: '0.6.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -84,9 +84,9 @@
 
   function stilePad(f) {
     var t = f.properties.tipo;
-    if (t === 'corpo') return { color: '#000C24', weight: 1.5, fillColor: '#000C24', fillOpacity: 0.06 };
+    if (t === 'corpo') return { color: '#000C24', weight: 1.5, fillColor: '#5B6573', fillOpacity: 0.08 };
     if (t === 'ala') return { color: '#000C24', weight: 1, fillColor: '#0098DA', fillOpacity: 0.10 };
-    return { color: '#5B6577', weight: 1, dashArray: '4 4', fillColor: '#5B6577', fillOpacity: 0.05 };
+    return { color: '#5B6573', weight: 1, dashArray: '4 4', fillColor: '#5B6573', fillOpacity: 0.05 };
   }
 
   function disegnaPadiglioni(fc) {
@@ -196,10 +196,9 @@
     // chip di filtro
     var box = $('chips'); box.textContent = '';
     CFG.stati.forEach(function (s) {
-      var b = el('button', 'chip'); b.type = 'button';
+      var b = el('button', 'chip st ' + s); b.type = 'button';
       b.setAttribute('aria-pressed', String(filtro[s]));
-      b.appendChild(el('span', 'dot ' + s));
-      b.appendChild(document.createTextNode(s.charAt(0).toUpperCase() + s.slice(1) + ' '));
+      b.appendChild(document.createTextNode(s.toUpperCase() + ' '));
       b.appendChild(el('b', null, conta[s]));
       b.addEventListener('click', function () { filtro[s] = !filtro[s]; aggiorna(); });
       box.appendChild(b);
@@ -217,7 +216,7 @@
       b.appendChild(el('span', 'c', x.p.codice));
       var t = el('span', 't', x.p.tipo); t.appendChild(el('span', 'z', (x.p.zona || '') + ' · ' + (x.p.orari || '')));
       b.appendChild(t);
-      b.appendChild(el('span', 's ' + statoDi(x), statoDi(x)));
+      b.appendChild(el('span', 's ' + statoDi(x), statoDi(x).toUpperCase()));
       b.addEventListener('click', function () { chiudi('list'); apriDettaglio(x); });
       li.appendChild(b); ul.appendChild(li);
     });
@@ -235,9 +234,9 @@
     });
     var box = $('d-stati'); box.textContent = '';
     CFG.stati.forEach(function (s) {
-      var b = el('button', 'chip'); b.type = 'button';
+      var b = el('button', 'chip st ' + s); b.type = 'button';
       b.setAttribute('aria-pressed', String(statoDi(x) === s));
-      b.appendChild(el('span', 'dot ' + s)); b.appendChild(document.createTextNode(s));
+      b.appendChild(document.createTextNode(s.toUpperCase()));
       b.addEventListener('click', function () {
         if (s === statoValido(x.p.stato)) delete locali[x.p.codice]; else locali[x.p.codice] = s;
         salvaLocali(); aggiorna(); apriDettaglio(x);
