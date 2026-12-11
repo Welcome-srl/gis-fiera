@@ -1,0 +1,309 @@
+{
+ "type": "FeatureCollection",
+ "name": "presidi_demo",
+ "avviso": "DATI FITTIZI a solo scopo dimostrativo: non descrivono presidi reali.",
+ "manifestazione": "Fiera Demo 2027 (fittizia)",
+ "aggiornato": "2026-12-11T12:00:00+01:00",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "V-S01",
+    "tipo": "Varco pedonale",
+    "zona": "Ingresso Sud",
+    "orari": "08:00–19:00",
+    "addetti": 4,
+    "stato": "attivo",
+    "note": "Tornelli e controllo titoli",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.526012,
+     44.071719
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "V-S02",
+    "tipo": "Controllo sicurezza",
+    "zona": "Ingresso Sud",
+    "orari": "08:00–19:00",
+    "addetti": 2,
+    "stato": "attivo",
+    "note": "Controllo borse",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.526912,
+     44.071719
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "V-E01",
+    "tipo": "Varco pedonale",
+    "zona": "Ingresso Est",
+    "orari": "08:30–18:30",
+    "addetti": 3,
+    "stato": "attivo",
+    "note": "Tornelli e controllo titoli",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.531416,
+     44.072585
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "V-E02",
+    "tipo": "Varco carraio",
+    "zona": "Cancello Est",
+    "orari": "06:00–20:00",
+    "addetti": 1,
+    "stato": "scoperto",
+    "note": "Accesso mezzi allestitori",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5323352,
+     44.0725801
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "V-O01",
+    "tipo": "Varco pedonale",
+    "zona": "Ingresso Ovest",
+    "orari": "08:30–18:30",
+    "addetti": 3,
+    "stato": "attivo",
+    "note": "Tornelli e controllo titoli",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52141,
+     44.072232
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "V-O02",
+    "tipo": "Varco carraio",
+    "zona": "Cancello Ovest",
+    "orari": "06:00–20:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Accesso mezzi allestitori",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5204995,
+     44.0721852
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "H-C01",
+    "tipo": "Postazione hostess",
+    "zona": "Hall centrale",
+    "orari": "08:30–18:30",
+    "addetti": 2,
+    "stato": "attivo",
+    "note": "Accoglienza e informazioni",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.526385,
+     44.07232
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "H-C02",
+    "tipo": "Postazione hostess",
+    "zona": "Hall centrale",
+    "orari": "08:30–18:30",
+    "addetti": 2,
+    "stato": "scoperto",
+    "note": "Accredito espositori",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.526385,
+     44.07275
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-N02",
+    "tipo": "Postazione steward",
+    "zona": "Ala N2",
+    "orari": "09:00–18:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Uscita di sicurezza presidiata",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523153,
+     44.073353
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-N04",
+    "tipo": "Postazione steward",
+    "zona": "Ala N4",
+    "orari": "09:00–18:00",
+    "addetti": 1,
+    "stato": "chiuso",
+    "note": "Ala non occupata in questa edizione",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.525258,
+     44.073418
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-N06",
+    "tipo": "Postazione steward",
+    "zona": "Ala N6",
+    "orari": "09:00–18:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Uscita di sicurezza presidiata",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52855,
+     44.073536
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-S03",
+    "tipo": "Postazione steward",
+    "zona": "Ala S3",
+    "orari": "09:00–18:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Uscita di sicurezza presidiata",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5243,
+     44.071225
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-S07",
+    "tipo": "Postazione steward",
+    "zona": "Ala S7",
+    "orari": "09:00–18:00",
+    "addetti": 1,
+    "stato": "scoperto",
+    "note": "Uscita di sicurezza presidiata",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529698,
+     44.071404
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "K-P1S",
+    "tipo": "Presidio parcheggio",
+    "zona": "P1 SUD",
+    "orari": "07:30–19:30",
+    "addetti": 2,
+    "stato": "attivo",
+    "note": "Viabilità e indirizzamento",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5288,
+     44.07005
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "K-STZ",
+    "tipo": "Presidio esterno",
+    "zona": "Stazione Riminifiera",
+    "orari": "08:00–18:00",
+    "addetti": 1,
+    "stato": "chiuso",
+    "note": "Attivo solo nei giorni di punta",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52546,
+     44.07078
+    ]
+   }
+  }
+ ]
+}

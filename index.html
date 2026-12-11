@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://servizigis.regione.emilia-romagna.it; connect-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="theme-color" content="#000C24">
+<meta name="robots" content="noindex, nofollow">
+<title>GIS Fiera Rimini – Demo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-w">WELCOME</span><span class="brand-t">GIS Fiera Rimini</span></div>
+  <div class="top-r">
+    <span id="net" class="net" role="status" aria-live="polite">online</span>
+    <button id="btn-menu" class="ico" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+  </div>
+</header>
+
+<div class="demo" role="note">Demo · presidi <strong>fittizi</strong> · nessun dato reale Welcome o IEG</div>
+
+<main id="map" aria-label="Mappa del quartiere fieristico"></main>
+
+<nav class="filters" aria-label="Filtro per stato">
+  <div id="chips" class="chips"></div>
+  <button id="btn-list" class="lnk" aria-expanded="false" aria-controls="list">Elenco</button>
+</nav>
+
+<button id="btn-loc" class="fab" aria-label="Mostra la mia posizione (solo all'esterno)">◎</button>
+
+<section id="list" class="sheet" hidden aria-label="Elenco presidi">
+  <div class="sheet-h"><h2>Presidi</h2>
+    <label class="sel">Tipo
+      <select id="f-tipo"><option value="">Tutti</option></select>
+    </label>
+    <button class="ico" data-close="list" aria-label="Chiudi elenco">✕</button>
+  </div>
+  <ul id="list-ul" class="rows"></ul>
+</section>
+
+<section id="detail" class="sheet" hidden aria-label="Dettaglio presidio">
+  <div class="sheet-h"><h2 id="d-title"></h2><button class="ico" data-close="detail" aria-label="Chiudi dettaglio">✕</button></div>
+  <dl id="d-body" class="dl"></dl>
+  <div class="stato-set" role="group" aria-label="Imposta stato (solo su questo telefono)">
+    <span class="hint">Stato (modifica locale di prova)</span>
+    <div id="d-stati" class="chips set"></div>
+  </div>
+</section>
+
+<aside id="menu" class="sheet menu" hidden aria-label="Menu">
+  <div class="sheet-h"><h2>Menu</h2><button class="ico" data-close="menu" aria-label="Chiudi menu">✕</button></div>
+  <p id="meta" class="meta"></p>
+  <p id="off-msg" class="hint" role="status" aria-live="polite">Preparazione dell'uso senza rete…</p>
+  <p class="hint">Senza rete la mappa di base mostra solo le zone già viste; sagome e presidi ci sono sempre.</p>
+  <button id="btn-reset" class="act sec">Ripristina gli stati della demo</button>
+  <button id="btn-update" class="act sec">Aggiorna i dati adesso</button>
+  <p class="hint">Dentro i padiglioni il GPS non è affidabile: la posizione va usata solo all'esterno.</p>
+  <p class="attr">Mappa © OpenStreetMap contributors (ODbL). Sagoma del quartiere: Regione Emilia-Romagna – DBTR (CC BY 4.0), tramite OpenStreetMap. Ortofoto AGEA 2020: servizio WMS Regione Emilia-Romagna. Le ali N1–S8 sono ricavate geometricamente; i nomi dei padiglioni sono da verificare.</p>
+  <p class="attr" id="ver"></p>
+</aside>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

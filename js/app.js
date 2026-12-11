@@ -1,0 +1,331 @@
+/* GIS Fiera Rimini – demo open (fase 1). Nessun dato reale Welcome o IEG. */
+(function () {
+  'use strict';
+
+  var CFG = {
+    versione: '0.2.0',
+    centro: [44.0723, 12.5264],
+    zoom: 16,
+    limiti: [[44.062, 12.511], [44.082, 12.541]],
+    osm: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    orto: { url: 'https://servizigis.regione.emilia-romagna.it/wms/agea2020_rgb', layer: 'Agea2020_RGB' },
+    dati: { padiglioni: 'data/padiglioni.geojson', presidi: 'data/presidi_demo.geojson' },
+    stati: ['attivo', 'scoperto', 'chiuso'],
+    chiave: 'gisfiera.demo.stati.v1'
+  };
+  var SIMBOLO = { attivo: '', scoperto: '!', chiuso: '×' };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = String(txt);
+    return e;
+  }
+  function statoValido(s) {
+    if (CFG.stati.indexOf(s) >= 0) return s;
+    console.warn('Stato non previsto nei dati:', s);
+    return 'chiuso';
+  }
+  function ha(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function num(v) { return typeof v === 'number' && isFinite(v); }
+  function etichetta(txt) { return el('span', null, txt == null ? '' : txt); }   // nodo di testo: niente HTML dai dati
+
+  // --- Archivio locale (modifiche di prova allo stato) -----------------------
+  var locali = {};
+  try { locali = JSON.parse(localStorage.getItem(CFG.chiave) || '{}') || {}; } catch (e) { locali = {}; }
+  if (typeof locali !== 'object' || Array.isArray(locali)) locali = {};
+  function salvaLocali() { try { localStorage.setItem(CFG.chiave, JSON.stringify(locali)); } catch (e) { /* memoria non disponibile */ } }
+
+  // --- Mappa -----------------------------------------------------------------
+  var map = L.map('map', { zoomControl: false, maxBounds: CFG.limiti, maxBoundsViscosity: 0.8, minZoom: 14, maxZoom: 19 })
+    .setView(CFG.centro, CFG.zoom);
+  L.control.zoom({ position: 'topleft' }).addTo(map);
+  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+  map.attributionControl.setPrefix(false);
+
+  var osm = L.tileLayer(CFG.osm, {
+    maxZoom: 19, crossOrigin: true,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  var orto = L.tileLayer.wms(CFG.orto.url, {
+    layers: CFG.orto.layer, format: 'image/jpeg', version: '1.1.1', maxZoom: 19,
+    attribution: 'Ortofoto AGEA 2020 – WMS Regione Emilia-Romagna'
+  });
+  var gPad = L.layerGroup().addTo(map);
+  var gPark = L.layerGroup().addTo(map);
+  var gIng = L.layerGroup().addTo(map);
+  var gPres = L.layerGroup().addTo(map);
+  L.control.layers(
+    { 'Mappa': osm, 'Ortofoto (solo online)': orto },
+    { 'Presidi': gPres, 'Padiglioni': gPad, 'Parcheggi': gPark, 'Ingressi': gIng },
+    { position: 'topright' }
+  ).addTo(map);
+
+  // attribuzione fissa: resta visibile anche con l'ortofoto, perche' sagome, parcheggi e ingressi vengono da OSM
+  var ATTR_PAD = 'Dati: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL) · Sagome: Regione Emilia-Romagna – DBTR, CC BY 4.0';
+  map.attributionControl.addAttribution(ATTR_PAD);
+
+  function stilePad(f) {
+    var t = f.properties.tipo;
+    if (t === 'corpo') return { color: '#000C24', weight: 1.5, fillColor: '#000C24', fillOpacity: 0.06 };
+    if (t === 'ala') return { color: '#000C24', weight: 1, fillColor: '#0098DA', fillOpacity: 0.10 };
+    return { color: '#5B6577', weight: 1, dashArray: '4 4', fillColor: '#5B6577', fillOpacity: 0.05 };
+  }
+
+  function disegnaPadiglioni(fc) {
+    gPad.clearLayers(); gPark.clearLayers(); gIng.clearLayers();
+    var scartati = 0;
+    ((fc && fc.features) || []).forEach(function (f) {
+      try {
+        var p = (f && f.properties) || {}, g = f && f.geometry;
+        if (!g || !g.type || !g.coordinates) { scartati++; return; }
+        if (g.type === 'Point') {
+          var c = g.coordinates;
+          if (!num(c[0]) || !num(c[1])) { scartati++; return; }
+          L.circleMarker([c[1], c[0]], { radius: 4, color: '#000C24', weight: 1.5, fillColor: '#fff', fillOpacity: 1, interactive: false })
+            .bindTooltip(etichetta(p.etichetta), { permanent: true, direction: 'right', offset: [6, 0], className: 'lbl p' })
+            .addTo(gIng);
+          return;
+        }
+        var lyr = L.geoJSON(f, { style: stilePad, interactive: false });
+        if (p.tipo === 'parcheggio') {
+          lyr.bindTooltip(etichetta(p.etichetta), { permanent: true, direction: 'center', className: 'lbl p' }).addTo(gPark);
+        } else {
+          if (p.tipo === 'ala') lyr.bindTooltip(etichetta(p.etichetta), { permanent: true, direction: 'center', className: 'lbl' });
+          lyr.addTo(gPad);
+        }
+      } catch (e) { scartati++; console.warn('Elemento della mappa scartato', e); }
+    });
+    etichette();
+    return scartati;
+  }
+  function etichette() {
+    var mostra = map.getZoom() >= 16;
+    map.getPane('tooltipPane').style.display = mostra ? '' : 'none';
+  }
+  map.on('zoomend', etichette);
+
+  // --- Presidi ---------------------------------------------------------------
+  var presidi = [];        // {p: proprietà, ll: [lat,lon], m: marker}
+  var filtro = { attivo: true, scoperto: true, chiuso: true, tipo: '' };
+  var selezionato = null;
+
+  function modificato(x) { return ha(locali, x.p.codice) && CFG.stati.indexOf(locali[x.p.codice]) >= 0; }
+  function statoDi(x) { return modificato(x) ? locali[x.p.codice] : statoValido(x.p.stato); }
+  function icona(stato, sel) {
+    // area di tocco 44x44, simbolo 22x22 al centro
+    return L.divIcon({ className: 'mk-hit', iconSize: [44, 44], iconAnchor: [22, 22],
+      html: '<div class="mk ' + stato + (sel ? ' sel' : '') + '">' + SIMBOLO[stato] + '</div>' });
+  }
+
+  function caricaPresidi(fc) {
+    gPres.clearLayers(); presidi = []; selezionato = null;
+    var scartati = 0;
+    ((fc && fc.features) || []).forEach(function (f) {
+      var c = f && f.geometry && f.geometry.type === 'Point' && f.geometry.coordinates;
+      if (!c || !f.properties || typeof f.properties.codice !== 'string' || !f.properties.codice || !num(c[0]) || !num(c[1])) { scartati++; return; }
+      f.properties.tipo = String(f.properties.tipo || 'Non indicato');
+      var x = { p: f.properties, ll: [c[1], c[0]], m: null };
+      x.m = L.marker(x.ll, { icon: icona(statoDi(x), false), keyboard: true, title: String(x.p.codice), alt: 'Presidio ' + x.p.codice });
+      x.m.on('click', function () { apriDettaglio(x); });
+      presidi.push(x);
+    });
+    var tipi = {}; presidi.forEach(function (x) { tipi[x.p.tipo] = 1; });
+    var sel = $('f-tipo'), prima = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    Object.keys(tipi).sort().forEach(function (t) { var o = el('option', null, t); o.value = t; sel.appendChild(o); });
+    sel.value = tipi[prima] ? prima : ''; filtro.tipo = sel.value;
+    $('meta').textContent = (fc.manifestazione || 'Demo') + ' · ' + presidi.length + ' presidi' +
+      (fc.aggiornato && !isNaN(new Date(fc.aggiornato)) ? ' · dati del ' + new Date(fc.aggiornato).toLocaleDateString('it-IT') : '');
+    aggiorna();
+    return scartati;
+  }
+
+  function visibile(x) { return filtro[statoDi(x)] && (!filtro.tipo || x.p.tipo === filtro.tipo); }
+
+  function aggiorna() {
+    var conta = { attivo: 0, scoperto: 0, chiuso: 0 };
+    presidi.forEach(function (x) {
+      var s = statoDi(x);
+      if (!filtro.tipo || x.p.tipo === filtro.tipo) conta[s]++;
+      x.m.setIcon(icona(s, x === selezionato));
+      if (visibile(x)) { if (!gPres.hasLayer(x.m)) gPres.addLayer(x.m); }
+      else if (gPres.hasLayer(x.m)) gPres.removeLayer(x.m);
+    });
+    // chip di filtro
+    var box = $('chips'); box.textContent = '';
+    CFG.stati.forEach(function (s) {
+      var b = el('button', 'chip'); b.type = 'button';
+      b.setAttribute('aria-pressed', String(filtro[s]));
+      b.appendChild(el('span', 'dot ' + s));
+      b.appendChild(document.createTextNode(s.charAt(0).toUpperCase() + s.slice(1) + ' '));
+      b.appendChild(el('b', null, conta[s]));
+      b.addEventListener('click', function () { filtro[s] = !filtro[s]; aggiorna(); });
+      box.appendChild(b);
+    });
+    // elenco
+    var ul = $('list-ul'); ul.textContent = '';
+    var vis = presidi.filter(visibile).sort(function (a, b) {
+      var o = CFG.stati.indexOf(statoDi(a)) === 1 ? 0 : 1, q = CFG.stati.indexOf(statoDi(b)) === 1 ? 0 : 1;
+      return o - q || String(a.p.codice).localeCompare(String(b.p.codice));
+    });
+    if (!vis.length) ul.appendChild(el('li', 'empty', 'Nessun presidio con questi filtri.'));
+    vis.forEach(function (x) {
+      var li = el('li'), b = el('button', 'row'); b.type = 'button';
+      b.appendChild(el('span', 'c', x.p.codice));
+      var t = el('span', 't', x.p.tipo); t.appendChild(el('span', 'z', (x.p.zona || '') + ' · ' + (x.p.orari || '')));
+      b.appendChild(t);
+      b.appendChild(el('span', 's ' + statoDi(x), statoDi(x)));
+      b.addEventListener('click', function () { chiudi('list'); apriDettaglio(x); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  function apriDettaglio(x) {
+    selezionato = x;
+    $('d-title').textContent = x.p.codice + ' · ' + x.p.tipo;
+    var dl = $('d-body'); dl.textContent = '';
+    [['Zona', x.p.zona], ['Orari', x.p.orari], ['Addetti', x.p.addetti],
+     ['Stato', statoDi(x) + (modificato(x) ? ' (modificato su questo telefono; nel dato: ' + statoValido(x.p.stato) + ')' : '')], ['Note', x.p.note],
+     ['Dato', x.p.fittizio ? 'Fittizio (demo)' : '—']].forEach(function (r) {
+      if (r[1] == null || r[1] === '') return;
+      dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1]));
+    });
+    var box = $('d-stati'); box.textContent = '';
+    CFG.stati.forEach(function (s) {
+      var b = el('button', 'chip'); b.type = 'button';
+      b.setAttribute('aria-pressed', String(statoDi(x) === s));
+      b.appendChild(el('span', 'dot ' + s)); b.appendChild(document.createTextNode(s));
+      b.addEventListener('click', function () {
+        if (s === statoValido(x.p.stato)) delete locali[x.p.codice]; else locali[x.p.codice] = s;
+        salvaLocali(); aggiorna(); apriDettaglio(x);
+      });
+      box.appendChild(b);
+    });
+    apri('detail');
+    aggiorna();
+    map.panTo(x.ll);
+  }
+
+  // --- Pannelli --------------------------------------------------------------
+  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null };
+  function apri(id) {
+    Object.keys(PANNELLI).forEach(function (k) { if (k !== id) chiudi(k, true); });
+    $(id).hidden = false;
+    if (PANNELLI[id]) $(PANNELLI[id]).setAttribute('aria-expanded', 'true');
+  }
+  function chiudi(id, silenzioso) {
+    if ($(id).hidden) return;
+    $(id).hidden = true;
+    if (PANNELLI[id]) $(PANNELLI[id]).setAttribute('aria-expanded', 'false');
+    if (id === 'detail') { selezionato = null; aggiorna(); }
+  }
+  function commuta(id) { if ($(id).hidden) apri(id); else chiudi(id); }
+  $('btn-list').addEventListener('click', function () { commuta('list'); });
+  $('btn-menu').addEventListener('click', function () { commuta('menu'); });
+  document.querySelectorAll('[data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { chiudi(b.getAttribute('data-close')); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') Object.keys(PANNELLI).forEach(function (k) { chiudi(k); }); });
+  map.on('click', function () { chiudi('detail'); chiudi('list'); chiudi('menu'); });
+  $('f-tipo').addEventListener('change', function (e) { filtro.tipo = e.target.value; aggiorna(); });
+
+  var toastT;
+  function toast(msg, ms) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, ms || 4000);
+  }
+
+  // --- Dati ------------------------------------------------------------------
+  function leggi(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error(url + ' → ' + r.status);
+      return r.json();
+    });
+  }
+  function caricaDati(avvisa) {
+    var esiti = { ok: 0, scartati: 0, cache: false };
+    function uno(url, usa) {
+      return fetch(url, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(url + ' → ' + r.status);
+        if (r.headers.get('X-Da-Cache') === '1') esiti.cache = true;
+        return r.json();
+      }).then(function (d) { esiti.scartati += usa(d) || 0; esiti.ok++; })
+        .catch(function (e) { console.error('Dati non caricati:', url, e); });
+    }
+    return Promise.all([uno(CFG.dati.padiglioni, disegnaPadiglioni), uno(CFG.dati.presidi, caricaPresidi)]).then(function () {
+      if (esiti.ok < 2) toast(esiti.ok ? 'Una parte dei dati non è stata caricata.' : 'Dati non disponibili: file mancante o non leggibile.', 7000);
+      else if (esiti.scartati) toast(esiti.scartati + ' elementi dei dati non validi sono stati ignorati.', 6000);
+      else if (avvisa) toast(esiti.cache ? 'Rete non disponibile: mostro gli ultimi dati salvati.' : 'Dati aggiornati.');
+    });
+  }
+  $('btn-update').addEventListener('click', function () { caricaDati(true); });
+  $('btn-reset').addEventListener('click', function () { locali = {}; salvaLocali(); aggiorna(); toast('Stati della demo ripristinati.'); });
+
+  // --- Rete ------------------------------------------------------------------
+  function rete() {
+    var on = navigator.onLine, n = $('net');
+    n.textContent = on ? 'online' : 'offline'; n.classList.toggle('off', !on);
+    if (!on && map.hasLayer(orto)) { map.removeLayer(orto); map.addLayer(osm); toast('Offline: l\'ortofoto non è disponibile, torno alla mappa.'); }
+  }
+  window.addEventListener('online', function () { rete(); caricaDati(false); });
+  window.addEventListener('offline', rete);
+
+  // --- Posizione (solo all'esterno) -------------------------------------------
+  var io = null, cerchio = null, seguendo = false;
+  function fermaPos() {
+    map.stopLocate(); seguendo = false; $('btn-loc').classList.remove('on');
+    if (io) { map.removeLayer(io); io = null; } if (cerchio) { map.removeLayer(cerchio); cerchio = null; }
+  }
+  $('btn-loc').addEventListener('click', function () {
+    if (seguendo) { fermaPos(); return; }
+    if (!('geolocation' in navigator)) { toast('Questo telefono non fornisce la posizione.'); return; }
+    seguendo = true; $('btn-loc').classList.add('on');
+    map.locate({ watch: true, enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+  });
+  var primaPos = true;
+  map.on('locationfound', function (e) {
+    if (!seguendo) return;
+    if (!L.latLngBounds(CFG.limiti).contains(e.latlng)) {
+      fermaPos(); toast('Sei fuori dall\'area della mappa: la posizione non viene mostrata.', 6000); return;
+    }
+    if (!io) { io = L.marker(e.latlng, { icon: L.divIcon({ className: '', iconSize: [20, 20], iconAnchor: [10, 10], html: '<div class="me"></div>' }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+               cerchio = L.circle(e.latlng, { radius: e.accuracy, color: '#000C24', weight: 1, fillOpacity: 0.06, interactive: false }).addTo(map); primaPos = true; }
+    io.setLatLng(e.latlng); cerchio.setLatLng(e.latlng).setRadius(e.accuracy);
+    if (primaPos) {
+      primaPos = false;
+      map.panTo(e.latlng);
+      if (e.accuracy > 40) toast('Posizione poco precisa (±' + Math.round(e.accuracy) + ' m): al chiuso il GPS non è affidabile.', 6000);
+    }
+  });
+  map.on('locationerror', function (e) {
+    fermaPos();
+    toast(e.code === 1 ? 'Permesso di posizione negato. Puoi attivarlo dalle impostazioni del sito in Chrome.' : 'Posizione non disponibile in questo momento.', 6000);
+  });
+
+  // --- Offline ---------------------------------------------------------------
+  // Nessun download anticipato dei tasselli: la policy di tile.openstreetmap.org lo vieta.
+  // Offline restano sempre disponibili app, sagome, parcheggi, ingressi e presidi;
+  // della mappa di base si rivedono solo le zone gia' guardate con la rete.
+  function statoOffline(testo) { $('off-msg').textContent = testo; }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(function () {
+      statoOffline('Pronta per l\'uso senza rete: sagome, parcheggi, ingressi e presidi sono salvati sul telefono.');
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    });
+  } else statoOffline('Questo browser non supporta l\'uso senza rete.');
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (e) {
+        console.warn('Service worker non registrato', e);
+        statoOffline('Uso senza rete non attivo: l\'installazione non è riuscita. Ricarica la pagina con una buona rete.');
+      });
+    });
+  }
+
+  $('ver').textContent = 'Versione ' + CFG.versione + ' · demo open (fase 1)';
+  rete();
+  caricaDati(false);
+})();

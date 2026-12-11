@@ -1,0 +1,100 @@
+# GIS Fiera Rimini – demo open (fase 1)
+
+Mappa del quartiere fieristico di Rimini con un livello dimostrativo di varchi e postazioni.
+App web installabile su Android (PWA), utilizzabile anche senza rete.
+
+> **Questa è una demo.** I presidi sono **fittizi**. Il repository non contiene dati reali di
+> Welcome S.r.l. né materiale di IEG, e non deve contenerne (vedi "Regole sui dati").
+
+## Cosa c'è
+
+| Percorso | Contenuto |
+|---|---|
+| `index.html`, `css/`, `js/` | L'app (nessuna libreria esterna: Leaflet è in `vendor/`; tasselli e ortofoto arrivano da servizi esterni) |
+| `sw.js`, `manifest.json`, `icons/` | Funzionamento offline e installazione |
+| `vendor/leaflet/` | Leaflet 1.9.4, copiato in locale |
+| `data/padiglioni.geojson` | Sagoma del quartiere, 16 ali, parcheggi, ingressi pubblici |
+| `data/presidi_demo.geojson` | 15 presidi **fittizi** |
+| `tools/build_data.py` | Rigenera i due file di dati |
+
+## Provarla sul computer
+
+```
+python3 -m http.server 8000
+```
+
+poi aprire `http://localhost:8000`. Il service worker funziona solo su `localhost` o su HTTPS:
+aprendo `index.html` con un doppio clic l'app non carica i dati.
+
+## Pubblicarla (GitHub Pages)
+
+1. *Settings → Pages → Build and deployment → Source: Deploy from a branch*.
+2. Branch `main`, cartella `/ (root)`, *Save*.
+3. Dopo un paio di minuti l'app è su `https://<organizzazione>.github.io/<nome-repo>/`.
+
+Un sito GitHub Pages è **pubblico**, anche quando il repository è privato (salvo piani Enterprise).
+Per questo la demo contiene solo dati aperti e fittizi.
+
+## Installarla su Android
+
+1. Aprire l'indirizzo con Chrome.
+2. Menu ⋮ → **Installa app** (o **Aggiungi a schermata Home**).
+3. Aprire l'app una volta con buona rete: da quel momento app, sagome e presidi sono sul telefono
+   (*Menu ☰* mostra lo stato).
+
+## Aggiornare i dati
+
+- **Presidi:** modificare `data/presidi_demo.geojson` (o la tabella `P` in `tools/build_data.py`
+  e rilanciare lo script). Campi: `codice`, `tipo`, `zona`, `orari`, `addetti`,
+  `stato` (`attivo` · `scoperto` · `chiuso`), `note`.
+- L'app rilegge i dati a ogni apertura; se la rete manca o non risponde entro 4 secondi usa
+  l'ultima copia salvata.
+- **Codice:** a ogni modifica di `index.html`, `css/`, `js/` cambiare `VERSIONE` in `sw.js`
+  (e `versione` in `js/app.js`), altrimenti i telefoni continuano a usare la copia vecchia.
+
+Il cambio di stato fatto dall'app è **locale al singolo telefono**: serve a mostrare l'idea, non
+sincronizza nulla, e resta in vigore anche se il dato cambia finché non si ripristina dal menu
+(il dettaglio lo segnala). La sincronizzazione vera è materia della fase 2.
+
+## Limiti noti della demo
+
+- **Padiglioni.** In OpenStreetMap il quartiere è un solo edificio. Le 16 ali (N1–N8, S1–S8) sono
+  ricavate geometricamente dal perimetro; **i nomi reali dei padiglioni non sono assegnati** e nei
+  dati compaiono come "da verificare". Vanno confermati con l'ortofoto o con le planimetrie IEG.
+- **Fonte delle sagome.** Il download diretto dal DBTR non è stato possibile dall'ambiente di sviluppo.
+  La sagoma usata è quella presente in OSM, che riporta come fonte "Regione Emilia Romagna"
+  (import del DBTR). La sagoma può non includere ampliamenti recenti.
+- **Ortofoto.** Il servizio regionale 2022 (`rer2022_rgb`) l'11/12/2026 restituiva immagini nere.
+  L'app usa l'ortofoto **AGEA 2020** dello stesso server (`agea2020_rgb`), verificata funzionante.
+  Si cambia in `CFG.orto` dentro `js/app.js`. L'ortofoto si vede solo online. **La licenza di
+  riuso delle ortofoto va verificata** sul geoportale regionale prima di un uso stabile.
+- **Offline.** Senza rete funzionano sempre l'app, le sagome, i parcheggi, gli ingressi e i presidi.
+  Della mappa di base si rivedono solo le zone già guardate con la rete: l'app **non scarica in
+  anticipo** i tasselli, perché la policy di `tile.openstreetmap.org` vieta il download per l'uso
+  offline. Una mappa di base completa offline richiede tasselli propri (per esempio un archivio
+  PMTiles generato dai dati OSM) o un fornitore che lo consenta: è un lavoro della fase 2.
+- **GPS.** Al chiuso non è affidabile: la posizione va usata solo all'esterno.
+- **Tasselli OSM.** I server `tile.openstreetmap.org` sono offerti senza garanzie e per un uso
+  leggero ([policy](https://operations.osmfoundation.org/policies/tiles/)). Vanno bene per una demo;
+  per l'uso operativo con molti telefoni va previsto un fornitore di tasselli o tasselli propri.
+
+## Regole sui dati
+
+1. Nessun dato reale (Piano Operativo Controlli, turni, nomi, telefoni) in questo repository.
+2. Nessuna planimetria IEG senza autorizzazione scritta, e comunque non qui.
+3. La posizione reale dei presidi di controllo accessi è un'informazione di sicurezza:
+   nelle fasi successive va servita solo dietro login.
+
+`.gitignore` esclude `data/reali/` e `*.local.geojson` come rete di sicurezza, ma non sostituisce la regola.
+
+## Attribuzioni e licenze
+
+| Elemento | Fonte | Licenza |
+|---|---|---|
+| Mappa di base | © OpenStreetMap contributors | ODbL 1.0 |
+| Sagoma del quartiere, parcheggi, ingressi | OpenStreetMap (estratto dell'11/12/2026); sagoma da Regione Emilia-Romagna – Database Topografico Regionale | ODbL 1.0 · CC BY 4.0 |
+| Ortofoto AGEA 2020 | Servizio WMS della Regione Emilia-Romagna | da verificare |
+| Leaflet 1.9.4 | © Volodymyr Agafonkin e collaboratori | BSD 2-Clause (`vendor/leaflet/LICENSE`) |
+
+`data/padiglioni.geojson` deriva da OpenStreetMap: chi lo ridistribuisce deve mantenere
+l'attribuzione e la licenza ODbL.
