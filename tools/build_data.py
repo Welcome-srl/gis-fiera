@@ -97,7 +97,6 @@ def main():
     # B in basso a destra, D in alto a destra; la numerazione parte dal corpo centrale.
     # I dispari (1, 3, 5, 7) sono le ali del perimetro; i pari (2, 4, 6) stanno tra un'ala
     # e l'altra e non compaiono nella sagoma open: la loro forma qui e' STIMATA.
-    # B8 e D8 non sono nella sagoma e non vengono collocati.
     def angoli(w, alto):
         pts = sorted(w[:-1], key=lambda q: q[0])
         ovest, est = pts[:2], pts[2:]
@@ -124,6 +123,18 @@ def main():
                 feats.append(feat("Polygon", [ring], id=nome, tipo="padiglione", etichetta=nome, nome=f"Padiglione {nome}",
                                   lato="nord" if alto else "sud", settore="ovest" if verso_ovest else "est",
                                   sagoma="stimata", fonte="forma stimata tra due ali; nome indicato da Welcome"))
+    # B8 e D8: tensostrutture oltre B7 e D7, alla stessa distanza che separa gli altri padiglioni.
+    # Non sono nella sagoma open: rettangoli STIMATI, ottenuti spostando l'ala 7 di un passo verso est.
+    for lettera, alto in (("D", True), ("B", False)):
+        c7, c5 = centro(NOMI[lettera + "7"]), centro(NOMI[lettera + "5"])
+        dx, dy = (c7[0] - c5[0]) / 2 + (c7[0] - c5[0]) / 2, (c7[1] - c5[1])     # un passo intero ala + intervallo
+        ring = [[round(q[0] + dx, 6), round(q[1] + dy, 6)] for q in NOMI[lettera + "7"]]
+        nome = lettera + "8"
+        NOMI[nome] = ring
+        feats.append(feat("Polygon", [ring], id=nome, tipo="padiglione", etichetta=nome, nome=f"Padiglione {nome}",
+                          lato="nord" if alto else "sud", settore="est", sagoma="stimata", struttura="tensostruttura",
+                          fonte="rettangolo stimato (tensostruttura); posizione indicata da Welcome"))
+
     for nome, ring in PARCHEGGI.items():
         feats.append(feat("Polygon", [ring], id=nome.replace(" ", "_"), tipo="parcheggio",
                           etichetta=nome, nome=nome, fonte="OSM"))

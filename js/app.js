@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.7.2',
+    versione: '0.7.3',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],

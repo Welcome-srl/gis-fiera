@@ -13,7 +13,7 @@ App web installabile su Android (PWA), utilizzabile anche senza rete.
 | `index.html`, `css/`, `js/` | L'app (nessuna libreria esterna: Leaflet è in `vendor/`; tasselli e ortofoto arrivano da servizi esterni) |
 | `sw.js`, `manifest.json`, `icons/` | Funzionamento offline e installazione |
 | `vendor/leaflet/` | Leaflet 1.9.4, copiato in locale |
-| `data/padiglioni.geojson` | Sagoma del quartiere, 28 padiglioni (A, B, C, D), parcheggi, ingressi pubblici |
+| `data/padiglioni.geojson` | Sagoma del quartiere, 30 padiglioni (A, B, C, D), parcheggi, ingressi pubblici |
 | `data/presidi_demo.geojson` | 29 presidi **fittizi**, divisi in sei servizi |
 | `data/operatori_demo.csv` | Elenco operatori di prova, con nomi fittizi |
 | `tools/build_data.py` | Rigenera i due file di dati |
@@ -129,8 +129,9 @@ sincronizza nulla, e resta in vigore anche se il dato cambia finché non si ripr
   Welcome: A in basso a sinistra, C in alto a sinistra, B in basso a destra, D in alto a destra, con
   la numerazione che parte dal corpo centrale. I dispari (1, 3, 5, 7) sono le ali ricavate dal
   perimetro; i pari (2, 4, 6) stanno tra un'ala e l'altra e hanno una **forma stimata** (tratteggio).
-  **B8 e D8 non sono nella sagoma e non sono ancora collocati.** Forme e posizioni vanno confermate
-  con le planimetrie IEG.
+  **B8 e D8 sono tensostrutture**: non sono nella sagoma open e sono disegnate come rettangoli
+  stimati oltre B7 e D7, alla stessa distanza che separa gli altri padiglioni. Forme e posizioni
+  vanno confermate con le planimetrie IEG.
 - **Fonte delle sagome.** Il download diretto dal DBTR non è stato possibile dall'ambiente di sviluppo.
   La sagoma usata è quella presente in OSM, che riporta come fonte "Regione Emilia Romagna"
   (import del DBTR). La sagoma può non includere ampliamenti recenti.
