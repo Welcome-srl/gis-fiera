@@ -115,31 +115,55 @@ def main():
     # --- Presidi FITTIZI -----------------------------------------------------
     C = {f["properties"]["id"]: centro(f["geometry"]["coordinates"][0]) for f in feats if f["properties"]["tipo"] == "ala"}
     def vicino(pt, dx=0.0, dy=0.0): return [round(pt[0]+dx, 6), round(pt[1]+dy, 6)]
+    SUD, EST, OVEST = [12.5264623, 44.0719591], [12.5313355, 44.0725852], [12.5214904, 44.0722325]
     def testa(ala):  # punto sul lato esterno dell'ala
         c = C[ala]; return vicino(c, dy=0.00036 if ala[0] == "N" else -0.00033)
+    # (codice, servizio, tipo, zona, [lon, lat], orari, addetti, stato, note)
     P = [
-        ("V-S01", "Varco pedonale", "Ingresso Sud", vicino([12.5264623, 44.0719591], dx=-0.00045, dy=-0.00024), "08:00–19:00", 4, "attivo", "Tornelli e controllo titoli"),
-        ("V-S02", "Controllo sicurezza", "Ingresso Sud", vicino([12.5264623, 44.0719591], dx=0.00045, dy=-0.00024), "08:00–19:00", 2, "attivo", "Controllo borse"),
-        ("V-E01", "Varco pedonale", "Ingresso Est", vicino([12.5313355, 44.0725852], dx=0.00008), "08:30–18:30", 3, "attivo", "Tornelli e controllo titoli"),
-        ("V-E02", "Varco carraio", "Cancello Est", [12.5323352, 44.0725801], "06:00–20:00", 1, "scoperto", "Accesso mezzi allestitori"),
-        ("V-O01", "Varco pedonale", "Ingresso Ovest", vicino([12.5214904, 44.0722325], dx=-0.00008), "08:30–18:30", 3, "attivo", "Tornelli e controllo titoli"),
-        ("V-O02", "Varco carraio", "Cancello Ovest", [12.5204995, 44.0721852], "06:00–20:00", 1, "attivo", "Accesso mezzi allestitori"),
-        ("H-C01", "Postazione hostess", "Hall centrale", [12.526385, 44.07232], "08:30–18:30", 2, "attivo", "Accoglienza e informazioni"),
-        ("H-C02", "Postazione hostess", "Hall centrale", [12.526385, 44.07275], "08:30–18:30", 2, "scoperto", "Accredito espositori"),
-        ("P-N02", "Postazione steward", "Ala N2", testa("N2"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
-        ("P-N04", "Postazione steward", "Ala N4", testa("N4"), "09:00–18:00", 1, "chiuso", "Ala non occupata in questa edizione"),
-        ("P-N06", "Postazione steward", "Ala N6", testa("N6"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
-        ("P-S03", "Postazione steward", "Ala S3", testa("S3"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
-        ("P-S07", "Postazione steward", "Ala S7", testa("S7"), "09:00–18:00", 1, "scoperto", "Uscita di sicurezza presidiata"),
-        ("K-P1S", "Presidio parcheggio", "P1 SUD", [12.5288, 44.07005], "07:30–19:30", 2, "attivo", "Viabilità e indirizzamento"),
-        ("K-STZ", "Presidio esterno", "Stazione Riminifiera", [12.52546, 44.07078], "08:00–18:00", 1, "chiuso", "Attivo solo nei giorni di punta"),
+        # Area controlli
+        ("C-S01", "controlli", "Varco pedonale", "Ingresso Sud", vicino(SUD, dx=-0.00045, dy=-0.00024), "08:00–19:00", 4, "attivo", "Tornelli e controllo titoli"),
+        ("C-S02", "controlli", "Controllo sicurezza", "Ingresso Sud", vicino(SUD, dx=0.00045, dy=-0.00024), "08:00–19:00", 2, "attivo", "Controllo borse"),
+        ("C-E01", "controlli", "Varco pedonale", "Ingresso Est", vicino(EST, dx=0.00008), "08:30–18:30", 3, "attivo", "Tornelli e controllo titoli"),
+        ("C-E02", "controlli", "Varco carraio", "Cancello Est", [12.5323352, 44.0725801], "06:00–20:00", 1, "scoperto", "Accesso mezzi allestitori"),
+        ("C-O01", "controlli", "Varco pedonale", "Ingresso Ovest", vicino(OVEST, dx=-0.00008), "08:30–18:30", 3, "attivo", "Tornelli e controllo titoli"),
+        ("C-O02", "controlli", "Varco carraio", "Cancello Ovest", [12.5204995, 44.0721852], "06:00–20:00", 1, "attivo", "Accesso mezzi allestitori"),
+        ("C-N02", "controlli", "Postazione steward", "Ala N2", testa("N2"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
+        ("C-N04", "controlli", "Postazione steward", "Ala N4", testa("N4"), "09:00–18:00", 1, "chiuso", "Ala non occupata in questa edizione"),
+        ("C-N06", "controlli", "Postazione steward", "Ala N6", testa("N6"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
+        ("C-S03", "controlli", "Postazione steward", "Ala S3", testa("S3"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
+        ("C-S07", "controlli", "Postazione steward", "Ala S7", testa("S7"), "09:00–18:00", 1, "scoperto", "Uscita di sicurezza presidiata"),
+        # Area parcheggio
+        ("P-1S", "parcheggio", "Presidio parcheggio", "P1 SUD", [12.5288, 44.07005], "07:30–19:30", 2, "attivo", "Viabilità e indirizzamento"),
+        ("P-2S", "parcheggio", "Presidio parcheggio", "P2 SUD", [12.52562, 44.06985], "07:30–19:30", 1, "attivo", "Viabilità e indirizzamento"),
+        ("P-3E", "parcheggio", "Presidio parcheggio", "P3 EST", [12.53335, 44.07322], "07:30–19:30", 1, "scoperto", "Cassa automatica e assistenza"),
+        ("P-3O", "parcheggio", "Presidio parcheggio", "P3 OVEST", [12.5180, 44.07130], "07:30–19:30", 1, "chiuso", "Aperto solo nei giorni di punta"),
+        # Area accoglienza
+        ("A-C01", "accoglienza", "Postazione hostess", "Hall centrale", [12.526385, 44.07232], "08:30–18:30", 2, "attivo", "Accoglienza e informazioni"),
+        ("A-C02", "accoglienza", "Postazione hostess", "Hall centrale", [12.526385, 44.07275], "08:30–18:30", 2, "scoperto", "Accredito espositori"),
+        ("A-E01", "accoglienza", "Punto informazioni", "Ingresso Est", vicino(EST, dx=-0.00035, dy=-0.00012), "08:30–18:30", 1, "attivo", "Informazioni ai visitatori"),
+        ("A-STZ", "accoglienza", "Presidio esterno", "Stazione Riminifiera", [12.52546, 44.07078], "08:00–18:00", 1, "chiuso", "Attivo solo nei giorni di punta"),
+        # Area biglietteria
+        ("B-S01", "biglietteria", "Cassa", "Ingresso Sud", vicino(SUD, dx=-0.00085, dy=-0.00018), "08:00–17:30", 3, "attivo", "Vendita biglietti"),
+        ("B-E01", "biglietteria", "Cassa", "Ingresso Est", vicino(EST, dx=0.00010, dy=0.00028), "08:30–17:30", 2, "attivo", "Vendita biglietti"),
+        ("B-O01", "biglietteria", "Cassa", "Ingresso Ovest", vicino(OVEST, dx=-0.00010, dy=0.00028), "08:30–17:30", 2, "scoperto", "Vendita biglietti e ritiro prenotazioni"),
+        # Area guardaroba
+        ("G-S01", "guardaroba", "Guardaroba", "Ingresso Sud", vicino(SUD, dx=0.00085, dy=-0.00018), "08:00–19:00", 2, "attivo", "Deposito capi e bagagli"),
+        ("G-E01", "guardaroba", "Guardaroba", "Ingresso Est", vicino(EST, dx=-0.00035, dy=0.00018), "08:30–18:30", 1, "attivo", "Deposito capi e bagagli"),
+        ("G-O01", "guardaroba", "Guardaroba", "Ingresso Ovest", vicino(OVEST, dx=0.00035, dy=0.00018), "08:30–18:30", 1, "chiuso", "Aperto solo nei giorni di punta"),
+        # Servizi di struttura
+        ("S-C01", "struttura", "Portineria", "Hall centrale", [12.52605, 44.07195], "00:00–24:00", 1, "attivo", "Presidio fisso e chiavi"),
+        ("S-C02", "struttura", "Centralino", "Hall centrale", [12.52672, 44.07195], "08:00–19:00", 1, "attivo", "Chiamate e annunci"),
+        ("S-O01", "struttura", "Presidio tecnico", "Lato ovest", [12.52145, 44.07195], "07:00–20:00", 1, "attivo", "Assistenza impianti"),
+        ("S-E01", "struttura", "Presidio tecnico", "Lato est", [12.53135, 44.07228], "07:00–20:00", 1, "scoperto", "Assistenza impianti"),
     ]
-    pf = [feat("Point", xy, codice=c, tipo=t, zona=z, orari=o, addetti=n, stato=s, note=nt, fittizio=True)
-          for c, t, z, xy, o, n, s, nt in P]
+    assert len({r[0] for r in P}) == len(P), "codici duplicati"
+    pf = [feat("Point", xy, codice=c, servizio=sv, tipo=t, zona=z, orari=o, addetti=n, stato=s, note=nt, fittizio=True)
+          for c, sv, t, z, xy, o, n, s, nt in P]
     with open(os.path.join(OUT, "presidi_demo.geojson"), "w", encoding="utf-8") as f:
         json.dump({"type": "FeatureCollection", "name": "presidi_demo",
                    "avviso": "DATI FITTIZI a solo scopo dimostrativo: non descrivono presidi reali.",
-                   "manifestazione": "Fiera Demo 2027 (fittizia)", "aggiornato": "2026-12-11T12:00:00+01:00",
+                   "manifestazione": "Fiera Demo 2027 (fittizia)", "aggiornato": "2026-12-11T15:00:00+01:00",
+                   "servizi": ["controlli", "parcheggio", "accoglienza", "biglietteria", "guardaroba", "struttura"],
                    "features": pf}, f, ensure_ascii=False, indent=1)
     print(f"padiglioni: {len(feats)} elementi · presidi demo: {len(pf)}")
 

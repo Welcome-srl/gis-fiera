@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.3.0',
+    versione: '0.4.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -11,6 +11,15 @@
     orto: { url: 'https://servizigis.regione.emilia-romagna.it/wms/agea2020_rgb', layer: 'Agea2020_RGB' },
     dati: { padiglioni: 'data/padiglioni.geojson', presidi: 'data/presidi_demo.geojson' },
     stati: ['attivo', 'scoperto', 'chiuso'],
+    // Servizi: il selettore in alto mostra un solo gruppo alla volta (o tutti)
+    servizi: [
+      { id: 'controlli', nome: 'Controlli', esteso: 'Area controlli', sigla: 'C' },
+      { id: 'parcheggio', nome: 'Parcheggio', esteso: 'Area parcheggio', sigla: 'P' },
+      { id: 'accoglienza', nome: 'Accoglienza', esteso: 'Area accoglienza', sigla: 'A' },
+      { id: 'biglietteria', nome: 'Biglietteria', esteso: 'Area biglietteria', sigla: 'B' },
+      { id: 'guardaroba', nome: 'Guardaroba', esteso: 'Area guardaroba', sigla: 'G' },
+      { id: 'struttura', nome: 'Struttura', esteso: 'Servizi di struttura', sigla: 'S' }
+    ],
     chiave: 'gisfiera.demo.stati.v1',
     // sito da cui l'app installata (APK) rilegge i dati quando c'e' rete
     remoto: 'https://welcome-srl.github.io/gis-fiera/',
@@ -18,7 +27,10 @@
   };
   // Dentro l'APK la pagina e' servita dal pacchetto stesso, senza service worker
   var APK = location.hostname === 'appassets.androidplatform.net';
-  var SIMBOLO = { attivo: '', scoperto: '!', chiuso: '×' };
+  var SERVIZIO = {};
+  CFG.servizi.forEach(function (v) { SERVIZIO[v.id] = v; });
+  var ALTRO = { id: '', nome: 'Altro', esteso: 'Servizio non indicato', sigla: '?' };
+  function servizioDi(p) { return (typeof p.servizio === 'string' && ha(SERVIZIO, p.servizio)) ? SERVIZIO[p.servizio] : ALTRO; }
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, txt) {
@@ -43,19 +55,18 @@
   function salvaLocali() { try { localStorage.setItem(CFG.chiave, JSON.stringify(locali)); } catch (e) { /* memoria non disponibile */ } }
 
   // --- Mappa -----------------------------------------------------------------
-  var map = L.map('map', { zoomControl: false, maxBounds: CFG.limiti, maxBoundsViscosity: 0.8, minZoom: 14, maxZoom: 19 })
+  var map = L.map('map', { zoomControl: false, maxBounds: CFG.limiti, maxBoundsViscosity: 0.8, minZoom: 14, maxZoom: 19, zoomSnap: 0.5 })
     .setView(CFG.centro, CFG.zoom);
   L.control.zoom({ position: 'topleft' }).addTo(map);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   map.attributionControl.setPrefix(false);
 
   var osm = L.tileLayer(CFG.osm, {
-    maxZoom: 19, crossOrigin: true,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    maxZoom: 19, crossOrigin: true   // l'attribuzione OSM e' quella fissa qui sotto (vale per mappa e dati)
   }).addTo(map);
   var orto = L.tileLayer.wms(CFG.orto.url, {
     layers: CFG.orto.layer, format: 'image/jpeg', version: '1.1.1', maxZoom: 19,
-    attribution: 'Ortofoto AGEA 2020 – WMS Regione Emilia-Romagna'
+    attribution: 'Ortofoto AGEA 2020 – Regione Emilia-Romagna'
   });
   var gPad = L.layerGroup().addTo(map);
   var gPark = L.layerGroup().addTo(map);
@@ -68,7 +79,7 @@
   ).addTo(map);
 
   // attribuzione fissa: resta visibile anche con l'ortofoto, perche' sagome, parcheggi e ingressi vengono da OSM
-  var ATTR_PAD = 'Dati: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL) · Sagome: Regione Emilia-Romagna – DBTR, CC BY 4.0';
+  var ATTR_PAD = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL) · Sagome: Regione Emilia-Romagna – DBTR, CC BY 4.0';
   map.attributionControl.addAttribution(ATTR_PAD);
 
   function stilePad(f) {
@@ -113,15 +124,15 @@
 
   // --- Presidi ---------------------------------------------------------------
   var presidi = [];        // {p: proprietà, ll: [lat,lon], m: marker}
-  var filtro = { attivo: true, scoperto: true, chiuso: true, tipo: '' };
+  var filtro = { attivo: true, scoperto: true, chiuso: true, servizio: '' };
   var selezionato = null;
 
   function modificato(x) { return ha(locali, x.p.codice) && CFG.stati.indexOf(locali[x.p.codice]) >= 0; }
   function statoDi(x) { return modificato(x) ? locali[x.p.codice] : statoValido(x.p.stato); }
-  function icona(stato, sel) {
+  function icona(stato, sel, sigla) {
     // area di tocco 44x44, simbolo 22x22 al centro
     return L.divIcon({ className: 'mk-hit', iconSize: [44, 44], iconAnchor: [22, 22],
-      html: '<div class="mk ' + stato + (sel ? ' sel' : '') + '">' + SIMBOLO[stato] + '</div>' });
+      html: '<div class="mk ' + stato + (sel ? ' sel' : '') + '">' + sigla + '</div>' });
   }
 
   function caricaPresidi(fc) {
@@ -132,32 +143,56 @@
       if (!c || !f.properties || typeof f.properties.codice !== 'string' || !f.properties.codice || !num(c[0]) || !num(c[1])) { scartati++; return; }
       f.properties.tipo = String(f.properties.tipo || 'Non indicato');
       var x = { p: f.properties, ll: [c[1], c[0]], m: null };
-      x.m = L.marker(x.ll, { icon: icona(statoDi(x), false), keyboard: true, title: String(x.p.codice), alt: 'Presidio ' + x.p.codice });
+      x.m = L.marker(x.ll, { icon: icona(statoDi(x), false, servizioDi(x.p).sigla), keyboard: true, title: String(x.p.codice), alt: 'Presidio ' + x.p.codice });
       x.m.on('click', function () { apriDettaglio(x); });
       presidi.push(x);
     });
-    var tipi = {}; presidi.forEach(function (x) { tipi[x.p.tipo] = 1; });
-    var sel = $('f-tipo'), prima = sel.value;
-    while (sel.options.length > 1) sel.remove(1);
-    Object.keys(tipi).sort().forEach(function (t) { var o = el('option', null, t); o.value = t; sel.appendChild(o); });
-    sel.value = tipi[prima] ? prima : ''; filtro.tipo = sel.value;
     $('meta').textContent = (fc.manifestazione || 'Demo') + ' · ' + presidi.length + ' presidi' +
       (fc.aggiornato && !isNaN(new Date(fc.aggiornato)) ? ' · dati del ' + new Date(fc.aggiornato).toLocaleDateString('it-IT') : '');
     aggiorna();
     return scartati;
   }
 
-  function visibile(x) { return filtro[statoDi(x)] && (!filtro.tipo || x.p.tipo === filtro.tipo); }
+  function delServizio(x) { return !filtro.servizio || x.p.servizio === filtro.servizio; }
+  function visibile(x) { return filtro[statoDi(x)] && delServizio(x); }
+
+  // selettore dei servizi: un gruppo alla volta, cosi' i punti non si sovrappongono
+  function disegnaServizi() {
+    var box = $('servizi'), per = {};
+    presidi.forEach(function (x) { var k = servizioDi(x.p).id; per[k] = (per[k] || 0) + 1; });
+    box.textContent = '';
+    function chip(id, sigla, nome, n, esteso) {
+      var b = el('button', 'chip sv'); b.type = 'button';
+      b.setAttribute('aria-pressed', String(filtro.servizio === id));
+      b.title = esteso;
+      if (sigla) b.appendChild(el('span', 'sg', sigla));
+      b.appendChild(document.createTextNode(nome + ' '));
+      b.appendChild(el('b', null, n));
+      b.addEventListener('click', function () {
+        filtro.servizio = (filtro.servizio === id) ? '' : id;
+        chiudi('detail'); aggiorna();
+        if (filtro.servizio) inquadra();
+      });
+      box.appendChild(b);
+    }
+    chip('', '', 'Tutti', presidi.length, 'Tutti i servizi');
+    CFG.servizi.forEach(function (v) { chip(v.id, v.sigla, v.nome, per[v.id] || 0, v.esteso); });
+  }
+  function inquadra() {
+    var pts = presidi.filter(delServizio).map(function (x) { return x.ll; });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 17 });
+  }
 
   function aggiorna() {
     var conta = { attivo: 0, scoperto: 0, chiuso: 0 };
     presidi.forEach(function (x) {
       var s = statoDi(x);
-      if (!filtro.tipo || x.p.tipo === filtro.tipo) conta[s]++;
-      x.m.setIcon(icona(s, x === selezionato));
+      if (delServizio(x)) conta[s]++;
+      x.m.setIcon(icona(s, x === selezionato, servizioDi(x.p).sigla));
       if (visibile(x)) { if (!gPres.hasLayer(x.m)) gPres.addLayer(x.m); }
       else if (gPres.hasLayer(x.m)) gPres.removeLayer(x.m);
     });
+    disegnaServizi();
     // chip di filtro
     var box = $('chips'); box.textContent = '';
     CFG.stati.forEach(function (s) {
@@ -175,6 +210,7 @@
       var o = CFG.stati.indexOf(statoDi(a)) === 1 ? 0 : 1, q = CFG.stati.indexOf(statoDi(b)) === 1 ? 0 : 1;
       return o - q || String(a.p.codice).localeCompare(String(b.p.codice));
     });
+    $('list-t').textContent = filtro.servizio ? SERVIZIO[filtro.servizio].esteso : 'Tutti i servizi';
     if (!vis.length) ul.appendChild(el('li', 'empty', 'Nessun presidio con questi filtri.'));
     vis.forEach(function (x) {
       var li = el('li'), b = el('button', 'row'); b.type = 'button';
@@ -191,7 +227,7 @@
     selezionato = x;
     $('d-title').textContent = x.p.codice + ' · ' + x.p.tipo;
     var dl = $('d-body'); dl.textContent = '';
-    [['Zona', x.p.zona], ['Orari', x.p.orari], ['Addetti', x.p.addetti],
+    [['Servizio', servizioDi(x.p).esteso], ['Zona', x.p.zona], ['Orari', x.p.orari], ['Addetti', x.p.addetti],
      ['Stato', statoDi(x) + (modificato(x) ? ' (modificato su questo telefono; nel dato: ' + statoValido(x.p.stato) + ')' : '')], ['Note', x.p.note],
      ['Dato', x.p.fittizio ? 'Fittizio (demo)' : '—']].forEach(function (r) {
       if (r[1] == null || r[1] === '') return;
@@ -234,7 +270,6 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') Object.keys(PANNELLI).forEach(function (k) { chiudi(k); }); });
   map.on('click', function () { chiudi('detail'); chiudi('list'); chiudi('menu'); });
-  $('f-tipo').addEventListener('change', function (e) { filtro.tipo = e.target.value; aggiorna(); });
 
   var toastT;
   function toast(msg, ms) {

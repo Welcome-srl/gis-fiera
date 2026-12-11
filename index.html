@@ -24,6 +24,8 @@
 
 <div class="demo" role="note">Demo · presidi <strong>fittizi</strong> · nessun dato reale Welcome o IEG</div>
 
+<nav id="servizi" class="servizi chips" aria-label="Selettore dei servizi"></nav>
+
 <main id="map" aria-label="Mappa del quartiere fieristico"></main>
 
 <nav class="filters" aria-label="Filtro per stato">
@@ -34,10 +36,7 @@
 <button id="btn-loc" class="fab" aria-label="Mostra la mia posizione (solo all'esterno)">◎</button>
 
 <section id="list" class="sheet" hidden aria-label="Elenco presidi">
-  <div class="sheet-h"><h2>Presidi</h2>
-    <label class="sel">Tipo
-      <select id="f-tipo"><option value="">Tutti</option></select>
-    </label>
+  <div class="sheet-h"><h2 id="list-t">Presidi</h2>
     <button class="ico" data-close="list" aria-label="Chiudi elenco">✕</button>
   </div>
   <ul id="list-ul" class="rows"></ul>

@@ -3,12 +3,21 @@
  "name": "presidi_demo",
  "avviso": "DATI FITTIZI a solo scopo dimostrativo: non descrivono presidi reali.",
  "manifestazione": "Fiera Demo 2027 (fittizia)",
- "aggiornato": "2026-12-11T12:00:00+01:00",
+ "aggiornato": "2026-12-11T15:00:00+01:00",
+ "servizi": [
+  "controlli",
+  "parcheggio",
+  "accoglienza",
+  "biglietteria",
+  "guardaroba",
+  "struttura"
+ ],
  "features": [
   {
    "type": "Feature",
    "properties": {
-    "codice": "V-S01",
+    "codice": "C-S01",
+    "servizio": "controlli",
     "tipo": "Varco pedonale",
     "zona": "Ingresso Sud",
     "orari": "08:00–19:00",
@@ -28,7 +37,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "V-S02",
+    "codice": "C-S02",
+    "servizio": "controlli",
     "tipo": "Controllo sicurezza",
     "zona": "Ingresso Sud",
     "orari": "08:00–19:00",
@@ -48,7 +58,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "V-E01",
+    "codice": "C-E01",
+    "servizio": "controlli",
     "tipo": "Varco pedonale",
     "zona": "Ingresso Est",
     "orari": "08:30–18:30",
@@ -68,7 +79,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "V-E02",
+    "codice": "C-E02",
+    "servizio": "controlli",
     "tipo": "Varco carraio",
     "zona": "Cancello Est",
     "orari": "06:00–20:00",
@@ -88,7 +100,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "V-O01",
+    "codice": "C-O01",
+    "servizio": "controlli",
     "tipo": "Varco pedonale",
     "zona": "Ingresso Ovest",
     "orari": "08:30–18:30",
@@ -108,7 +121,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "V-O02",
+    "codice": "C-O02",
+    "servizio": "controlli",
     "tipo": "Varco carraio",
     "zona": "Cancello Ovest",
     "orari": "06:00–20:00",
@@ -128,47 +142,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "H-C01",
-    "tipo": "Postazione hostess",
-    "zona": "Hall centrale",
-    "orari": "08:30–18:30",
-    "addetti": 2,
-    "stato": "attivo",
-    "note": "Accoglienza e informazioni",
-    "fittizio": true
-   },
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     12.526385,
-     44.07232
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
-    "codice": "H-C02",
-    "tipo": "Postazione hostess",
-    "zona": "Hall centrale",
-    "orari": "08:30–18:30",
-    "addetti": 2,
-    "stato": "scoperto",
-    "note": "Accredito espositori",
-    "fittizio": true
-   },
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     12.526385,
-     44.07275
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
-    "codice": "P-N02",
+    "codice": "C-N02",
+    "servizio": "controlli",
     "tipo": "Postazione steward",
     "zona": "Ala N2",
     "orari": "09:00–18:00",
@@ -188,7 +163,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "P-N04",
+    "codice": "C-N04",
+    "servizio": "controlli",
     "tipo": "Postazione steward",
     "zona": "Ala N4",
     "orari": "09:00–18:00",
@@ -208,7 +184,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "P-N06",
+    "codice": "C-N06",
+    "servizio": "controlli",
     "tipo": "Postazione steward",
     "zona": "Ala N6",
     "orari": "09:00–18:00",
@@ -228,7 +205,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "P-S03",
+    "codice": "C-S03",
+    "servizio": "controlli",
     "tipo": "Postazione steward",
     "zona": "Ala S3",
     "orari": "09:00–18:00",
@@ -248,7 +226,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "P-S07",
+    "codice": "C-S07",
+    "servizio": "controlli",
     "tipo": "Postazione steward",
     "zona": "Ala S7",
     "orari": "09:00–18:00",
@@ -268,7 +247,8 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "K-P1S",
+    "codice": "P-1S",
+    "servizio": "parcheggio",
     "tipo": "Presidio parcheggio",
     "zona": "P1 SUD",
     "orari": "07:30–19:30",
@@ -288,7 +268,134 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "K-STZ",
+    "codice": "P-2S",
+    "servizio": "parcheggio",
+    "tipo": "Presidio parcheggio",
+    "zona": "P2 SUD",
+    "orari": "07:30–19:30",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Viabilità e indirizzamento",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52562,
+     44.06985
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-3E",
+    "servizio": "parcheggio",
+    "tipo": "Presidio parcheggio",
+    "zona": "P3 EST",
+    "orari": "07:30–19:30",
+    "addetti": 1,
+    "stato": "scoperto",
+    "note": "Cassa automatica e assistenza",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.53335,
+     44.07322
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "P-3O",
+    "servizio": "parcheggio",
+    "tipo": "Presidio parcheggio",
+    "zona": "P3 OVEST",
+    "orari": "07:30–19:30",
+    "addetti": 1,
+    "stato": "chiuso",
+    "note": "Aperto solo nei giorni di punta",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.518,
+     44.0713
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A-C01",
+    "servizio": "accoglienza",
+    "tipo": "Postazione hostess",
+    "zona": "Hall centrale",
+    "orari": "08:30–18:30",
+    "addetti": 2,
+    "stato": "attivo",
+    "note": "Accoglienza e informazioni",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.526385,
+     44.07232
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A-C02",
+    "servizio": "accoglienza",
+    "tipo": "Postazione hostess",
+    "zona": "Hall centrale",
+    "orari": "08:30–18:30",
+    "addetti": 2,
+    "stato": "scoperto",
+    "note": "Accredito espositori",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.526385,
+     44.07275
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A-E01",
+    "servizio": "accoglienza",
+    "tipo": "Punto informazioni",
+    "zona": "Ingresso Est",
+    "orari": "08:30–18:30",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Informazioni ai visitatori",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530986,
+     44.072465
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A-STZ",
+    "servizio": "accoglienza",
     "tipo": "Presidio esterno",
     "zona": "Stazione Riminifiera",
     "orari": "08:00–18:00",
@@ -302,6 +409,216 @@
     "coordinates": [
      12.52546,
      44.07078
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B-S01",
+    "servizio": "biglietteria",
+    "tipo": "Cassa",
+    "zona": "Ingresso Sud",
+    "orari": "08:00–17:30",
+    "addetti": 3,
+    "stato": "attivo",
+    "note": "Vendita biglietti",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.525612,
+     44.071779
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B-E01",
+    "servizio": "biglietteria",
+    "tipo": "Cassa",
+    "zona": "Ingresso Est",
+    "orari": "08:30–17:30",
+    "addetti": 2,
+    "stato": "attivo",
+    "note": "Vendita biglietti",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.531436,
+     44.072865
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B-O01",
+    "servizio": "biglietteria",
+    "tipo": "Cassa",
+    "zona": "Ingresso Ovest",
+    "orari": "08:30–17:30",
+    "addetti": 2,
+    "stato": "scoperto",
+    "note": "Vendita biglietti e ritiro prenotazioni",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52139,
+     44.072512
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "G-S01",
+    "servizio": "guardaroba",
+    "tipo": "Guardaroba",
+    "zona": "Ingresso Sud",
+    "orari": "08:00–19:00",
+    "addetti": 2,
+    "stato": "attivo",
+    "note": "Deposito capi e bagagli",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.527312,
+     44.071779
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "G-E01",
+    "servizio": "guardaroba",
+    "tipo": "Guardaroba",
+    "zona": "Ingresso Est",
+    "orari": "08:30–18:30",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Deposito capi e bagagli",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530986,
+     44.072765
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "G-O01",
+    "servizio": "guardaroba",
+    "tipo": "Guardaroba",
+    "zona": "Ingresso Ovest",
+    "orari": "08:30–18:30",
+    "addetti": 1,
+    "stato": "chiuso",
+    "note": "Aperto solo nei giorni di punta",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52184,
+     44.072412
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "S-C01",
+    "servizio": "struttura",
+    "tipo": "Portineria",
+    "zona": "Hall centrale",
+    "orari": "00:00–24:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Presidio fisso e chiavi",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52605,
+     44.07195
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "S-C02",
+    "servizio": "struttura",
+    "tipo": "Centralino",
+    "zona": "Hall centrale",
+    "orari": "08:00–19:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Chiamate e annunci",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52672,
+     44.07195
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "S-O01",
+    "servizio": "struttura",
+    "tipo": "Presidio tecnico",
+    "zona": "Lato ovest",
+    "orari": "07:00–20:00",
+    "addetti": 1,
+    "stato": "attivo",
+    "note": "Assistenza impianti",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52145,
+     44.07195
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "S-E01",
+    "servizio": "struttura",
+    "tipo": "Presidio tecnico",
+    "zona": "Lato est",
+    "orari": "07:00–20:00",
+    "addetti": 1,
+    "stato": "scoperto",
+    "note": "Assistenza impianti",
+    "fittizio": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.53135,
+     44.07228
     ]
    }
   }

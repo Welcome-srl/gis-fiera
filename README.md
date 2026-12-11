@@ -14,7 +14,7 @@ App web installabile su Android (PWA), utilizzabile anche senza rete.
 | `sw.js`, `manifest.json`, `icons/` | Funzionamento offline e installazione |
 | `vendor/leaflet/` | Leaflet 1.9.4, copiato in locale |
 | `data/padiglioni.geojson` | Sagoma del quartiere, 16 ali, parcheggi, ingressi pubblici |
-| `data/presidi_demo.geojson` | 15 presidi **fittizi** |
+| `data/presidi_demo.geojson` | 29 presidi **fittizi**, divisi in sei servizi |
 | `tools/build_data.py` | Rigenera i due file di dati |
 | `android/`, `.github/workflows/build.yml` | Guscio Android e compilazione automatica dell'APK |
 
@@ -60,10 +60,19 @@ tra le **Releases** del repository (`gis-fiera-v<versione>.apk`). Si scarica sul
 
 Il repository è pubblico, quindi anche l'APK lo è: vale la regola "nessun dato reale".
 
+## Selettore dei servizi
+
+La riga in alto mostra un servizio alla volta: Controlli, Parcheggio, Accoglienza, Biglietteria,
+Guardaroba, Struttura (servizi di struttura), oppure Tutti. Toccando un servizio restano sulla mappa
+solo i suoi punti e la vista si stringe su di essi; toccandolo di nuovo si torna a Tutti. La sigla
+nel marcatore (C, P, A, B, G, S) indica il servizio; il colore e il segno indicano lo stato.
+L'elenco dei servizi è in `CFG.servizi` dentro `js/app.js`.
+
 ## Aggiornare i dati
 
 - **Presidi:** modificare `data/presidi_demo.geojson` (o la tabella `P` in `tools/build_data.py`
-  e rilanciare lo script). Campi: `codice`, `tipo`, `zona`, `orari`, `addetti`,
+  e rilanciare lo script). Campi: `codice`, `servizio` (`controlli` · `parcheggio` · `accoglienza` ·
+  `biglietteria` · `guardaroba` · `struttura`), `tipo`, `zona`, `orari`, `addetti`,
   `stato` (`attivo` · `scoperto` · `chiuso`), `note`.
 - L'app rilegge i dati a ogni apertura; se la rete manca o non risponde entro 4 secondi usa
   l'ultima copia salvata.
