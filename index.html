@@ -23,7 +23,7 @@
   </div>
 </header>
 
-<div class="demo" role="note">Demo · presidi <strong>fittizi</strong> · nessun dato reale Welcome o IEG</div>
+<div class="demo" role="note"><span id="demo-t">Demo · presidi <strong>fittizi</strong> · nessun dato reale Welcome o IEG</span><span id="giorni" hidden><button id="g-prima" class="gbtn" aria-label="Giorno precedente">‹</button><span id="g-lab"></span><button id="g-dopo" class="gbtn" aria-label="Giorno successivo">›</button></span></div>
 
 <nav id="servizi" class="servizi chips" aria-label="Selettore dei servizi"></nav>
 
@@ -48,6 +48,7 @@
   <div class="sheet-h"><h2 id="d-title"></h2><button class="ico" data-close="detail" aria-label="Chiudi dettaglio">✕</button></div>
   <dl id="d-body" class="dl"></dl>
   <div id="d-op" class="ops" aria-label="Operatori della postazione"></div>
+  <div id="d-piano" class="ops elim" hidden><button id="btn-posa" class="act">Posa sulla mappa</button><button id="btn-nofisso" class="act sec">Senza punto fisso (servizio mobile)</button></div>
   <div class="ops elim"><button id="btn-elimina" class="act sec" hidden>Elimina questo punto</button></div>
   <div class="stato-set" role="group" aria-label="Imposta stato (solo su questo telefono)">
     <span class="hint">Stato (modifica locale di prova)</span>
@@ -56,7 +57,7 @@
 </section>
 
 <section id="nuovo" class="sheet" hidden aria-label="Nuova postazione">
-  <div class="sheet-h"><h2>Nuova postazione</h2><button class="ico" data-close="nuovo" aria-label="Annulla">✕</button></div>
+  <div class="sheet-h"><h2 id="n-titolo">Nuova postazione</h2><button class="ico" data-close="nuovo" aria-label="Annulla">✕</button></div>
   <div class="form">
     <span class="hint" id="n-serv-t">A quale servizio appartiene? (obbligatorio)</span>
     <div id="n-serv" class="chips set scelta" role="radiogroup" aria-labelledby="n-serv-t"></div>
@@ -77,6 +78,14 @@
   <h3 class="sez">Uffici</h3>
   <p id="uf-solo-app" class="hint" hidden>Elenco operatori e presenze sono disponibili solo nell'app installata sul telefono: sul sito non si caricano e non si conservano nomi.</p>
   <div id="uf-nomi">
+  <p id="uf-piano" class="hint"></p>
+  <input id="file-piano" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+  <button id="btn-piano" class="act">Carica il piano operativo (Excel)</button>
+  <button id="btn-piano-via" class="act sec">Togli il piano dal telefono</button>
+  <input id="file-pos" type="file" accept=".csv,text/csv,text/plain" hidden>
+  <button id="btn-pos-esporta" class="act sec">Esporta le posizioni delle postazioni</button>
+  <button id="btn-pos-carica" class="act sec">Carica le posizioni (CSV)</button>
+  <h3 class="sez">Elenco semplice (CSV)</h3>
   <p id="uf-elenco" class="hint"></p>
   <input id="file-op" type="file" accept=".csv,text/csv,text/plain" hidden>
   <button id="btn-carica" class="act">Carica l'elenco operatori (CSV)</button>
@@ -103,6 +112,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/piano.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

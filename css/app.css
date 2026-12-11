@@ -204,3 +204,17 @@ h2,.sez,.lnk,.row .c{color:var(--blu)}
 
 /* un elemento nascosto resta nascosto, qualunque sia la sua classe */
 [hidden]{display:none!important}
+
+/* Piano operativo: barra del giorno, righe dell'elenco, posa delle postazioni */
+body.con-piano{--demo:48px}
+.demo #giorni{display:flex;align-items:center;justify-content:space-between;height:var(--demo);margin:0 -12px}
+#g-lab{font:600 13px/1 var(--tit);letter-spacing:.08em;text-transform:uppercase;color:var(--blu)}
+.gbtn{width:48px;height:48px;background:none;border:0;font-size:26px;line-height:1;color:var(--blu)}
+.gbtn:disabled{color:var(--filo)}
+.row.pr{grid-template-columns:1fr auto}
+.row.pr .t{font-weight:700;color:var(--blu)}
+.row.pr .t .z{font-weight:400}
+.s.daposare{color:var(--az7);font-weight:700}
+.op-m{font-size:12px;color:var(--grigio);margin-top:2px}
+#nuovo.solo-serv .campo{display:none}
+#d-piano .act{margin:0 0 8px}

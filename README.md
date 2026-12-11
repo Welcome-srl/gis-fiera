@@ -87,6 +87,33 @@ queste postazioni (non usarlo nell'elenco ufficiale) e un numero eliminato non v
 postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
 ufficiale (`data/presidi_demo.geojson`).
 
+## Piano operativo (solo app installata)
+
+*Menu ☰ → Uffici → Carica il piano operativo (Excel)* legge direttamente il file `.xlsx` del piano,
+senza conversioni. Il codice è in `js/piano.js`, senza librerie esterne.
+
+- **Foglio letto:** il primo che ha le colonne `AREA`, `DATA`, `1 DALLE`, `1 ALLE`, `COGNOME NOME 1`,
+  `2 DALLE`, `2 ALLE`, `COGNOME NOME 2` (intestazioni entro le prime righe). Gli altri fogli (tariffe,
+  riposi, proposte di turni) non vengono letti; il menu li elenca.
+- **Cosa resta sul telefono:** postazione, zona (`SERVIZIO`), data, orari, nominativo e note. Nient'altro.
+- **La postazione è la colonna `AREA`.** Lo stesso posto compare con nomi diversi perché al nome sono
+  attaccati l'evento, l'anno e particelle di servizio ("CANCELLI A1 ECOMONDO", "CANCELLO A1 + CAUZIONI
+  ECOMONDO 26"). L'app ricava il **luogo** togliendo le particelle in coda che variano da una riga
+  all'altra (evento, "CAUZIONI", "SUPPORTO"…), l'anno, i plurali (`CANCELLI` → `CANCELLO`) e unendo
+  "SUD 2" in "SUD2". Le particelle di luogo (SUD, EST, A1, 4…) non si toccano mai. Il menu mostra le
+  parole ignorate, così l'interpretazione si può controllare. Il nome originale resta visibile accanto
+  a ogni turno e nel registro ("Mansione nel piano").
+- **Giorno:** la barra in alto scorre i giorni del piano; ogni postazione mostra i turni di quel giorno.
+- **Posizione sulla mappa:** il piano non dice dove sta una postazione. Dall'Elenco si apre una
+  postazione "da posare", si tocca *Posa sulla mappa*, si tocca il punto e si sceglie il servizio. La
+  posizione resta salvata per nome e vale per tutti i giorni e per i piani successivi. I servizi mobili
+  si segnano come *Senza punto fisso*. Le posizioni si esportano e si ricaricano in CSV, per passarle
+  da un telefono all'altro.
+- Con un piano caricato i presidi fittizi della demo non vengono mostrati.
+
+**Il file del piano non va mai messo in questo repository**: contiene nominativi e si carica solo dal
+telefono.
+
 ## Operatori e presenze (solo app installata)
 
 - **Elenco operatori.** Gli uffici lo caricano da *Menu ☰ → Uffici → Carica l'elenco operatori (CSV)*.
