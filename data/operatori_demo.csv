@@ -13,11 +13,11 @@ C-O01;Fittizio-11;Addetto;08:30–18:30
 C-O01;Fittizio-12;Addetto;08:30–18:30
 C-O01;Fittizio-13;Addetto;08:30–18:30
 C-O02;Fittizio-14;Addetto;06:00–20:00
-C-N02;Fittizio-15;Addetto;09:00–18:00
-C-N04;Fittizio-16;Addetto;09:00–18:00
-C-N06;Fittizio-17;Addetto;09:00–18:00
-C-S03;Fittizio-18;Addetto;09:00–18:00
-C-S07;Fittizio-19;Addetto;09:00–18:00
+C-C5;Fittizio-15;Addetto;09:00–18:00
+C-C1;Fittizio-16;Addetto;09:00–18:00
+C-D3;Fittizio-17;Addetto;09:00–18:00
+C-A3;Fittizio-18;Addetto;09:00–18:00
+C-B5;Fittizio-19;Addetto;09:00–18:00
 P-1S;Fittizio-20;Addetto;07:30–19:30
 P-1S;Fittizio-21;Addetto;07:30–19:30
 P-2S;Fittizio-22;Addetto;07:30–19:30

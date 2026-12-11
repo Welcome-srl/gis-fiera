@@ -7,8 +7,8 @@ La sagoma "Rimini Fiera" (relazione 2970154) e' un import del DBTR Regione
 Emilia-Romagna (tag source=Regione Emilia Romagna). Licenza dati: ODbL.
 
 In OSM il quartiere e' UN solo edificio: le 16 ali vengono ricavate qui in modo
-geometrico dai "denti" del perimetro. I nomi dei padiglioni NON sono noti da
-fonte aperta e restano "da verificare".
+geometrico dai "denti" del perimetro. I nomi dei padiglioni sono quelli indicati
+da Welcome (A, B, C, D); i padiglioni pari hanno una forma stimata.
 
 Uso:  python3 tools/build_data.py     (scrive in data/)
 """
@@ -92,14 +92,38 @@ def main():
     feats = [feat("Polygon", [OUTER] + INNERS, id="corpo", tipo="corpo",
                   etichetta="Quartiere fieristico", nome="Rimini Fiera",
                   fonte="OSM relazione 2970154 (import DBTR Regione Emilia-Romagna)")]
-    for lato, gruppo in (("N", nord), ("S", sud)):
-        for i, w in enumerate(gruppo, 1):
-            feats.append(feat("Polygon", [w], id=f"{lato}{i}", tipo="ala",
-                              etichetta=f"{lato}{i}",
-                              nome="da verificare",
-                              lato="nord" if lato == "N" else "sud",
-                              settore="ovest" if i <= 4 else "est",
-                              fonte="derivata geometricamente dal perimetro OSM"))
+
+    # Nomi dei padiglioni (indicati da Welcome): A in basso a sinistra, C in alto a sinistra,
+    # B in basso a destra, D in alto a destra; la numerazione parte dal corpo centrale.
+    # I dispari (1, 3, 5, 7) sono le ali del perimetro; i pari (2, 4, 6) stanno tra un'ala
+    # e l'altra e non compaiono nella sagoma open: la loro forma qui e' STIMATA.
+    # B8 e D8 non sono nella sagoma e non vengono collocati.
+    def angoli(w, alto):
+        pts = sorted(w[:-1], key=lambda q: q[0])
+        ovest, est = pts[:2], pts[2:]
+        ordina = lambda coppia: sorted(coppia, key=lambda q: q[1], reverse=alto)   # [esterno, base]
+        return ordina(ovest), ordina(est)
+    NOMI = {}
+    for lettera_o, lettera_e, gruppo, alto in (("C", "D", nord, True), ("A", "B", sud, False)):
+        ovest, est = gruppo[:4], gruppo[4:]
+        serie = [(lettera_o, list(reversed(ovest)), True), (lettera_e, est, False)]   # dal centro verso l'esterno
+        for lettera, ali_serie, verso_ovest in serie:
+            for k, w in enumerate(ali_serie):
+                nome = f"{lettera}{2*k+1}"
+                NOMI[nome] = w
+                feats.append(feat("Polygon", [w], id=nome, tipo="padiglione", etichetta=nome, nome=f"Padiglione {nome}",
+                                  lato="nord" if alto else "sud", settore="ovest" if verso_ovest else "est",
+                                  sagoma="perimetro", fonte="ala del perimetro OSM/DBTR; nome indicato da Welcome"))
+            for k in range(3):
+                vicino_c, lontano = ali_serie[k], ali_serie[k+1]
+                sx, dx = (lontano, vicino_c) if verso_ovest else (vicino_c, lontano)   # sx = piu' a ovest
+                _, est_sx = angoli(sx, alto); ovest_dx, _ = angoli(dx, alto)
+                ring = [est_sx[1], est_sx[0], ovest_dx[0], ovest_dx[1], est_sx[1]]
+                nome = f"{lettera}{2*k+2}"
+                NOMI[nome] = ring
+                feats.append(feat("Polygon", [ring], id=nome, tipo="padiglione", etichetta=nome, nome=f"Padiglione {nome}",
+                                  lato="nord" if alto else "sud", settore="ovest" if verso_ovest else "est",
+                                  sagoma="stimata", fonte="forma stimata tra due ali; nome indicato da Welcome"))
     for nome, ring in PARCHEGGI.items():
         feats.append(feat("Polygon", [ring], id=nome.replace(" ", "_"), tipo="parcheggio",
                           etichetta=nome, nome=nome, fonte="OSM"))
@@ -113,11 +137,11 @@ def main():
         json.dump(fc, f, ensure_ascii=False, separators=(",", ":"))
 
     # --- Presidi FITTIZI -----------------------------------------------------
-    C = {f["properties"]["id"]: centro(f["geometry"]["coordinates"][0]) for f in feats if f["properties"]["tipo"] == "ala"}
+    C = {f["properties"]["id"]: centro(f["geometry"]["coordinates"][0]) for f in feats if f["properties"]["tipo"] == "padiglione"}
     def vicino(pt, dx=0.0, dy=0.0): return [round(pt[0]+dx, 6), round(pt[1]+dy, 6)]
     SUD, EST, OVEST = [12.5264623, 44.0719591], [12.5313355, 44.0725852], [12.5214904, 44.0722325]
     def testa(ala):  # punto sul lato esterno dell'ala
-        c = C[ala]; return vicino(c, dy=0.00036 if ala[0] == "N" else -0.00033)
+        c = C[ala]; return vicino(c, dy=0.00036 if ala[0] in "CD" else -0.00033)
     # (codice, servizio, tipo, zona, [lon, lat], orari, addetti, stato, note)
     P = [
         # Area controlli
@@ -127,11 +151,11 @@ def main():
         ("C-E02", "controlli", "Varco carraio", "Cancello Est", [12.5323352, 44.0725801], "06:00–20:00", 1, "scoperto", "Accesso mezzi allestitori"),
         ("C-O01", "controlli", "Varco pedonale", "Ingresso Ovest", vicino(OVEST, dx=-0.00008), "08:30–18:30", 3, "attivo", "Tornelli e controllo titoli"),
         ("C-O02", "controlli", "Varco carraio", "Cancello Ovest", [12.5204995, 44.0721852], "06:00–20:00", 1, "attivo", "Accesso mezzi allestitori"),
-        ("C-N02", "controlli", "Postazione steward", "Ala N2", testa("N2"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
-        ("C-N04", "controlli", "Postazione steward", "Ala N4", testa("N4"), "09:00–18:00", 1, "chiuso", "Ala non occupata in questa edizione"),
-        ("C-N06", "controlli", "Postazione steward", "Ala N6", testa("N6"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
-        ("C-S03", "controlli", "Postazione steward", "Ala S3", testa("S3"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
-        ("C-S07", "controlli", "Postazione steward", "Ala S7", testa("S7"), "09:00–18:00", 1, "scoperto", "Uscita di sicurezza presidiata"),
+        ("C-C5", "controlli", "Postazione steward", "Padiglione C5", testa("C5"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
+        ("C-C1", "controlli", "Postazione steward", "Padiglione C1", testa("C1"), "09:00–18:00", 1, "chiuso", "Padiglione non occupato in questa edizione"),
+        ("C-D3", "controlli", "Postazione steward", "Padiglione D3", testa("D3"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
+        ("C-A3", "controlli", "Postazione steward", "Padiglione A3", testa("A3"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
+        ("C-B5", "controlli", "Postazione steward", "Padiglione B5", testa("B5"), "09:00–18:00", 1, "scoperto", "Uscita di sicurezza presidiata"),
         # Area parcheggio
         ("P-1S", "parcheggio", "Presidio parcheggio", "P1 SUD", [12.5288, 44.07005], "07:30–19:30", 2, "attivo", "Viabilità e indirizzamento"),
         ("P-2S", "parcheggio", "Presidio parcheggio", "P2 SUD", [12.52562, 44.06985], "07:30–19:30", 1, "attivo", "Viabilità e indirizzamento"),

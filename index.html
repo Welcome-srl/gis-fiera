@@ -34,6 +34,7 @@
   <button id="btn-list" class="lnk" aria-expanded="false" aria-controls="list">Elenco</button>
 </nav>
 
+<button id="btn-add" class="fab add" aria-pressed="false" aria-label="Aggiungi una postazione toccando la mappa">＋</button>
 <button id="btn-loc" class="fab" aria-label="Mostra la mia posizione (solo all'esterno)">◎</button>
 
 <section id="list" class="sheet" hidden aria-label="Elenco presidi">
@@ -47,9 +48,23 @@
   <div class="sheet-h"><h2 id="d-title"></h2><button class="ico" data-close="detail" aria-label="Chiudi dettaglio">✕</button></div>
   <dl id="d-body" class="dl"></dl>
   <div id="d-op" class="ops" aria-label="Operatori della postazione"></div>
+  <div class="ops elim"><button id="btn-elimina" class="act sec" hidden>Elimina questo punto</button></div>
   <div class="stato-set" role="group" aria-label="Imposta stato (solo su questo telefono)">
     <span class="hint">Stato (modifica locale di prova)</span>
     <div id="d-stati" class="chips set"></div>
+  </div>
+</section>
+
+<section id="nuovo" class="sheet" hidden aria-label="Nuova postazione">
+  <div class="sheet-h"><h2>Nuova postazione</h2><button class="ico" data-close="nuovo" aria-label="Annulla">✕</button></div>
+  <div class="form">
+    <label class="campo">Servizio<select id="n-serv"></select></label>
+    <label class="campo">Tipo di postazione<input id="n-tipo" type="text" maxlength="60" autocomplete="off" placeholder="es. Varco pedonale"></label>
+    <label class="campo">Zona o padiglione<input id="n-zona" type="text" maxlength="60" autocomplete="off"></label>
+    <label class="campo">Orari<input id="n-orari" type="text" maxlength="40" autocomplete="off" placeholder="es. 08:00–19:00"></label>
+    <label class="campo">Note<input id="n-note" type="text" maxlength="300" autocomplete="off"></label>
+    <button id="n-salva" class="act">Salva la postazione</button>
+    <button id="n-annulla" class="act sec">Annulla</button>
   </div>
 </section>
 
@@ -67,6 +82,8 @@
   <p id="uf-reg" class="hint"></p>
   <button id="btn-esporta" class="act">Esporta e invia il registro presenze</button>
   <button id="btn-svuota" class="act sec">Svuota il registro (dopo l'invio)</button>
+  <p id="uf-punti" class="hint"></p>
+  <button id="btn-esporta-punti" class="act sec">Esporta le postazioni aggiunte</button>
   <label class="campo">Numero WhatsApp del coordinatore (facoltativo, con prefisso 39)
     <input id="wa-num" type="tel" inputmode="tel" autocomplete="off" placeholder="39…">
   </label>
@@ -75,7 +92,7 @@
   <button id="btn-reset" class="act sec">Ripristina gli stati della demo</button>
   <button id="btn-update" class="act sec">Aggiorna i dati adesso</button>
   <p class="hint">Dentro i padiglioni il GPS non è affidabile: la posizione va usata solo all'esterno.</p>
-  <p class="attr">Mappa © OpenStreetMap contributors (ODbL). Sagoma del quartiere: Regione Emilia-Romagna – DBTR (CC BY 4.0), tramite OpenStreetMap. Ortofoto AGEA 2020: servizio WMS Regione Emilia-Romagna. Le ali N1–S8 sono ricavate geometricamente; i nomi dei padiglioni sono da verificare.</p>
+  <p class="attr">Mappa © OpenStreetMap contributors (ODbL). Sagoma del quartiere: Regione Emilia-Romagna – DBTR (CC BY 4.0), tramite OpenStreetMap. Ortofoto AGEA 2020: servizio WMS Regione Emilia-Romagna. Padiglioni dispari ricavati dal perimetro; pari con sagoma stimata (tratteggio); B8 e D8 non ancora collocati.</p>
   <p class="attr" id="ver"></p>
 </aside>
 

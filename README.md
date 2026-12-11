@@ -13,7 +13,7 @@ App web installabile su Android (PWA), utilizzabile anche senza rete.
 | `index.html`, `css/`, `js/` | L'app (nessuna libreria esterna: Leaflet è in `vendor/`; tasselli e ortofoto arrivano da servizi esterni) |
 | `sw.js`, `manifest.json`, `icons/` | Funzionamento offline e installazione |
 | `vendor/leaflet/` | Leaflet 1.9.4, copiato in locale |
-| `data/padiglioni.geojson` | Sagoma del quartiere, 16 ali, parcheggi, ingressi pubblici |
+| `data/padiglioni.geojson` | Sagoma del quartiere, 28 padiglioni (A, B, C, D), parcheggi, ingressi pubblici |
 | `data/presidi_demo.geojson` | 29 presidi **fittizi**, divisi in sei servizi |
 | `data/operatori_demo.csv` | Elenco operatori di prova, con nomi fittizi |
 | `tools/build_data.py` | Rigenera i due file di dati |
@@ -77,6 +77,14 @@ solo i suoi punti e la vista si stringe su di essi; toccandolo di nuovo si torna
 nel marcatore (C, P, A, B, G, S) indica il servizio; il colore e il segno indicano lo stato.
 L'elenco dei servizi è in `CFG.servizi` dentro `js/app.js`.
 
+## Aggiungere postazioni con il dito
+
+Il pulsante **＋** attiva l'aggiunta: si tocca la mappa nel punto voluto e si compila servizio,
+tipo, zona, orari e note. La postazione riceve un codice `N-…`, resta **solo su quel telefono** e si
+riconosce dal bordo tratteggiato; dal suo dettaglio si può eliminare. *Menu ☰ → Uffici → Esporta le
+postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
+ufficiale (`data/presidi_demo.geojson`).
+
 ## Operatori e presenze
 
 - **Elenco operatori.** Gli uffici lo caricano da *Menu ☰ → Uffici → Carica l'elenco operatori (CSV)*.
@@ -112,9 +120,12 @@ sincronizza nulla, e resta in vigore anche se il dato cambia finché non si ripr
 
 ## Limiti noti della demo
 
-- **Padiglioni.** In OpenStreetMap il quartiere è un solo edificio. Le 16 ali (N1–N8, S1–S8) sono
-  ricavate geometricamente dal perimetro; **i nomi reali dei padiglioni non sono assegnati** e nei
-  dati compaiono come "da verificare". Vanno confermati con l'ortofoto o con le planimetrie IEG.
+- **Padiglioni.** In OpenStreetMap il quartiere è un solo edificio. I nomi sono quelli indicati da
+  Welcome: A in basso a sinistra, C in alto a sinistra, B in basso a destra, D in alto a destra, con
+  la numerazione che parte dal corpo centrale. I dispari (1, 3, 5, 7) sono le ali ricavate dal
+  perimetro; i pari (2, 4, 6) stanno tra un'ala e l'altra e hanno una **forma stimata** (tratteggio).
+  **B8 e D8 non sono nella sagoma e non sono ancora collocati.** Forme e posizioni vanno confermate
+  con le planimetrie IEG.
 - **Fonte delle sagome.** Il download diretto dal DBTR non è stato possibile dall'ambiente di sviluppo.
   La sagoma usata è quella presente in OSM, che riporta come fonte "Regione Emilia Romagna"
   (import del DBTR). La sagoma può non includere ampliamenti recenti.

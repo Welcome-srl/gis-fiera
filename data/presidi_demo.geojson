@@ -142,10 +142,10 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "C-N02",
+    "codice": "C-C5",
     "servizio": "controlli",
     "tipo": "Postazione steward",
-    "zona": "Ala N2",
+    "zona": "Padiglione C5",
     "orari": "09:00–18:00",
     "addetti": 1,
     "stato": "attivo",
@@ -163,14 +163,14 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "C-N04",
+    "codice": "C-C1",
     "servizio": "controlli",
     "tipo": "Postazione steward",
-    "zona": "Ala N4",
+    "zona": "Padiglione C1",
     "orari": "09:00–18:00",
     "addetti": 1,
     "stato": "chiuso",
-    "note": "Ala non occupata in questa edizione",
+    "note": "Padiglione non occupato in questa edizione",
     "fittizio": true
    },
    "geometry": {
@@ -184,10 +184,10 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "C-N06",
+    "codice": "C-D3",
     "servizio": "controlli",
     "tipo": "Postazione steward",
-    "zona": "Ala N6",
+    "zona": "Padiglione D3",
     "orari": "09:00–18:00",
     "addetti": 1,
     "stato": "attivo",
@@ -205,10 +205,10 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "C-S03",
+    "codice": "C-A3",
     "servizio": "controlli",
     "tipo": "Postazione steward",
-    "zona": "Ala S3",
+    "zona": "Padiglione A3",
     "orari": "09:00–18:00",
     "addetti": 1,
     "stato": "attivo",
@@ -226,10 +226,10 @@
   {
    "type": "Feature",
    "properties": {
-    "codice": "C-S07",
+    "codice": "C-B5",
     "servizio": "controlli",
     "tipo": "Postazione steward",
-    "zona": "Ala S7",
+    "zona": "Padiglione B5",
     "orari": "09:00–18:00",
     "addetti": 1,
     "stato": "scoperto",
