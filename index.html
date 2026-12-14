@@ -58,13 +58,24 @@
   </div>
 </section>
 
+<div id="fin" class="fin" hidden role="dialog" aria-modal="true" aria-labelledby="f-sez">
+  <div class="fin-p">
+    <div class="fin-h"><p id="f-sez" class="fin-s"></p><button id="f-chiudi" class="ico" type="button" aria-label="Chiudi la finestra">✕</button></div>
+    <div id="f-corpo" class="fin-c">
+      <h2 id="f-tit"></h2>
+      <p id="f-quando" class="fin-q"></p>
+      <p id="f-testo" class="fin-x"></p>
+    </div>
+    <button id="f-ok" class="act" type="button">Chiudi</button>
+  </div>
+</div>
+
 <section id="brief" class="sheet" hidden aria-label="Briefing giornaliero">
   <div class="sheet-h"><h2>Briefing giornaliero</h2><button class="ico" data-close="brief" aria-label="Chiudi briefing">✕</button></div>
   <div class="b-g"><button id="b-prima" class="ico" type="button" aria-label="Giorno precedente">‹</button><span id="b-lab"></span><button id="b-dopo" class="ico" type="button" aria-label="Giorno successivo">›</button></div>
   <div id="b-salti" class="b-salti" role="group" aria-label="Vai alla sezione"></div>
   <div id="b-body" class="b-body"></div>
-  <input id="file-brief" type="file" hidden accept=".csv,.xlsx,text/csv,text/comma-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-  <p class="hint b-n">Ogni sezione ha il suo documento: si scarica il modello CSV, si compila in ufficio e si carica qui. Il documento resta su questo telefono.</p>
+  <p class="hint b-n">Tocca una voce per aprirla. I documenti si caricano dal Menu, alla voce Briefing giornaliero.</p>
 </section>
 
 <section id="area" class="sheet" hidden aria-label="Area">
@@ -148,6 +159,11 @@
   </div>
   <p id="uf-punti" class="hint"></p>
   <button id="btn-esporta-punti" class="act sec">Esporta le postazioni aggiunte</button>
+  <h3 class="sez">Briefing giornaliero</h3>
+  <p class="hint">Un documento per sezione: si scarica il modello CSV, si compila in ufficio e si carica qui. Resta su questo telefono.</p>
+  <div id="uf-brief"></div>
+  <input id="file-brief" type="file" hidden accept=".csv,.xlsx,text/csv,text/comma-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+
   <h3 class="sez">Demo</h3>
   <button id="btn-reset" class="act sec">Ripristina gli stati della demo</button>
   <button id="btn-update" class="act sec">Aggiorna i dati adesso</button>

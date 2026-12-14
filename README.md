@@ -136,7 +136,9 @@ Pulsante **Briefing giornaliero**, sopra **Segnala**. Tre parti, per il giorno s
 - **Info base**: sempre valide.
 
 Ogni sezione ha il suo **documento**, in CSV (separatore `;`), da compilare sul modello e caricare
-dal pulsante della sezione. I modelli sono in `modelli/` e si scaricano anche dall'app:
+dal **Menu → Briefing giornaliero** (carica, sostituisci, togli). Nella scheda del briefing le voci si
+leggono soltanto: toccandone una, il testo si apre in una finestra. I modelli sono in `modelli/` e si
+scaricano anche dal Menu:
 
 | Sezione | Modello | Colonne |
 |---|---|---|

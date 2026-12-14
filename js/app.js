@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.14.2',
+    versione: '0.15.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -1099,13 +1099,31 @@
     if (/ STRUTTUR\w* /.test(n)) return 'struttura';
     return '';
   }
-  function voceBr(v, conData) {
-    var d = el('div', 'bv');
-    if (v.t) d.appendChild(el('h4', null, v.t));
-    if (conData && v.dal) d.appendChild(el('p', 'bd', v.dal === v.al ? giornoIt(v.dal) : 'dal ' + giornoIt(v.dal) + ' al ' + giornoIt(v.al)));
-    if (v.x) d.appendChild(el('p', 'bx', v.x));
-    return d;
+  function quando(v) { return !v.dal ? '' : (v.dal === v.al ? giornoIt(v.dal) : 'dal ' + giornoIt(v.dal) + ' al ' + giornoIt(v.al)); }
+  // nella scheda le voci sono righe da toccare: il testo si apre in una finestra
+  function voceBr(v, sezione, area, conData) {
+    var b = el('button', 'bv'); b.type = 'button';
+    b.appendChild(el('span', 't', v.t || (v.x.length > 70 ? v.x.slice(0, 70).replace(/\s+\S*$/, '') + '…' : v.x)));
+    var sotto = [conData ? quando(v) : '', v.t && v.x ? (v.x.length > 60 ? v.x.slice(0, 60).replace(/\s+\S*$/, '') + '…' : v.x).replace(/\n/g, ' ') : ''].filter(Boolean).join(' · ');
+    if (sotto) b.appendChild(el('span', 'z', sotto));
+    b.appendChild(el('span', 'v', '›'));
+    b.addEventListener('click', function () { apriFinestra(v, sezione, area); });
+    return b;
   }
+  var finDa = null;
+  function apriFinestra(v, sezione, area) {
+    finDa = document.activeElement;
+    $('f-sez').textContent = sezione + (area ? ' · ' + area : '');
+    $('f-tit').textContent = v.t || ''; $('f-tit').hidden = !v.t;
+    $('f-quando').textContent = quando(v); $('f-quando').hidden = !v.dal;
+    $('f-testo').textContent = v.x || '';
+    $('fin').hidden = false; $('f-corpo').scrollTop = 0; $('f-chiudi').focus();
+  }
+  function chiudiFinestra() { if ($('fin').hidden) return; $('fin').hidden = true; if (finDa && finDa.focus) { try { finDa.focus(); } catch (e) { /* elemento non piu' presente */ } } finDa = null; }
+  $('f-chiudi').addEventListener('click', chiudiFinestra);
+  $('f-ok').addEventListener('click', chiudiFinestra);
+  $('fin').addEventListener('click', function (e) { if (e.target === $('fin')) chiudiFinestra(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') chiudiFinestra(); });
   function spostaGiorno(g, passo) { var d = new Date(g + 'T12:00:00'); d.setDate(d.getDate() + passo); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
   function apriBriefing(tieniGiorno) {
     if (!tieniGiorno || !giornoBr) giornoBr = giornoAree();
@@ -1114,26 +1132,7 @@
     SEZ.forEach(function (z) {
       var doc = brief[z.k] || null, voci = doc ? doc.voci.filter(function (v) { return vale(v, g); }) : [];
       var tit = el('h3', 'sez', z.titolo); tit.id = 'b-sez-' + z.k; box.appendChild(tit);
-      // lo spazio per il documento della sezione
-      var f = el('div', 'b-f');
-      f.appendChild(el('p', 'hint', doc ? 'Documento: ' + doc.file + ' · caricato il ' + new Date(doc.caricato).toLocaleDateString('it-IT') + ' · ' + doc.voci.length + (doc.voci.length === 1 ? ' voce' : ' voci') : 'Si compila il modello CSV e si carica qui.'));
-      var riga = el('div', 'b-b');
-      var c = el('button', 'act sec', doc ? 'Sostituisci il documento' : 'Carica il documento'); c.type = 'button';
-      c.addEventListener('click', function () { sezCarica = z.k; $('file-brief').click(); });
-      riga.appendChild(c);
-      var m = el('button', 'lnk', 'Modello CSV'); m.type = 'button';
-      m.addEventListener('click', function () { consegna(z.modello, z.righe); });
-      riga.appendChild(m);
-      if (doc) {
-        var t = el('button', 'lnk', 'Togli'), prima = 0; t.type = 'button';
-        t.addEventListener('click', function () {
-          if (Date.now() - prima > 4000) { prima = Date.now(); t.textContent = 'Conferma'; return; }
-          delete brief[z.k]; scriviK(K_BR, brief); apriBriefing(true); toast('Documento tolto da questo telefono.');
-        });
-        riga.appendChild(t);
-      }
-      f.appendChild(riga); box.appendChild(f);
-      if (!voci.length) box.appendChild(el('p', 'hint', doc ? z.vuoto : 'Nessun documento caricato.'));
+      if (!voci.length) box.appendChild(el('p', 'hint', doc ? z.vuoto : 'Nessun documento caricato (si carica dal Menu).'));
       else if (z.k === 'A') {
         var ordine = CFG.servizi.map(function (s) { return s.id; }).concat(['']), gruppi = {};
         voci.forEach(function (v) { var k = servizioDaTesto(v.a); (gruppi[k] || (gruppi[k] = [])).push(v); });
@@ -1143,21 +1142,46 @@
           if (S) h.appendChild(el('span', 'sg', S.sigla));
           h.appendChild(el('span', 'as-n', S ? S.esteso : 'Tutte le aree'));
           box.appendChild(h);
-          gruppi[k].forEach(function (v) { var d = voceBr(v, true); if (!S && v.a) d.insertBefore(el('p', 'bd', v.a), d.firstChild); box.appendChild(d); });
+          gruppi[k].forEach(function (v) { box.appendChild(voceBr(v, z.titolo, S ? S.esteso : (v.a || 'Tutte le aree'), true)); });
         });
-      } else voci.forEach(function (v) { box.appendChild(voceBr(v, false)); });
+      } else voci.forEach(function (v) { box.appendChild(voceBr(v, z.titolo, '', false)); });
     });
     var salti = $('b-salti'); salti.textContent = '';
     SEZ.forEach(function (z) {
       var n = brief[z.k] ? brief[z.k].voci.filter(function (v) { return vale(v, g); }).length : 0;
       var c = el('button', 'chip'); c.type = 'button';
-      c.appendChild(document.createTextNode(z.titolo.replace(/^([AB]) · .*/, '$1') === z.titolo ? z.titolo + ' ' : (z.k === 'A' ? 'A · Note evento ' : 'B · Controlli ')));
+      c.appendChild(document.createTextNode(z.k === 'A' ? 'A · Note evento ' : (z.k === 'B' ? 'B · Controlli ' : 'Info base ')));
       c.appendChild(el('b', null, n));
       c.addEventListener('click', function () { var t = $('b-sez-' + z.k); if (t) $('brief').scrollTop = Math.max(0, t.offsetTop - 150); });
       salti.appendChild(c);
     });
     apri('brief');
   }
+  // il caricamento dei documenti sta solo nel Menu
+  function menuBriefing() {
+    var box = $('uf-brief'); box.textContent = '';
+    SEZ.forEach(function (z) {
+      var doc = brief[z.k] || null, f = el('div', 'b-f');
+      f.appendChild(el('p', 'b-t', z.titolo));
+      f.appendChild(el('p', 'hint', doc ? doc.file + ' · caricato il ' + new Date(doc.caricato).toLocaleDateString('it-IT') + ' · ' + doc.voci.length + (doc.voci.length === 1 ? ' voce' : ' voci') : 'Nessun documento caricato.'));
+      var c = el('button', 'act' + (doc ? ' sec' : ''), doc ? 'Sostituisci il documento' : 'Carica il documento'); c.type = 'button';
+      c.addEventListener('click', function () { sezCarica = z.k; $('file-brief').click(); });
+      f.appendChild(c);
+      var riga = el('div', 'b-b'), m = el('button', 'lnk', 'Modello CSV'); m.type = 'button';
+      m.addEventListener('click', function () { consegna(z.modello, z.righe); });
+      riga.appendChild(m);
+      if (doc) {
+        var t = el('button', 'lnk', 'Togli'), prima = 0; t.type = 'button';
+        t.addEventListener('click', function () {
+          if (Date.now() - prima > 4000) { prima = Date.now(); t.textContent = 'Conferma'; return; }
+          delete brief[z.k]; scriviK(K_BR, brief); menuBriefing(); toast('Documento tolto da questo telefono.');
+        });
+        riga.appendChild(t);
+      }
+      f.appendChild(riga); box.appendChild(f);
+    });
+  }
+  menuBriefing();
   // un CSV del briefing: la sezione si capisce dalle colonne, se non e' gia' stata scelta
   function vociDaCsv(righe, forzata) {
     if (righe.length < 1) throw new Error('Il file è vuoto.');
@@ -1180,11 +1204,11 @@
     parti[s] = voci;
     return parti;
   }
-  function salvaBriefing(parti, nome) {
+  function salvaBriefing(parti, nome, mostra) {
     var prima = JSON.stringify(brief), quando = new Date().toISOString(), n = 0;
     Object.keys(parti).forEach(function (k) { brief[k] = { file: nome, caricato: quando, voci: parti[k] }; n += parti[k].length; });
     if (!scriviK(K_BR, brief)) { brief = JSON.parse(prima); return; }
-    apriBriefing(true);
+    menuBriefing(); if (mostra) apriBriefing(true);
     toast('Briefing caricato: ' + n + (n === 1 ? ' voce.' : ' voci.'), 6000);
   }
   function nomeSez(k) { return SEZ.filter(function (z) { return z.k === k; })[0].titolo; }
@@ -1192,7 +1216,7 @@
     var nome = String(nomeFile || 'briefing').replace(/[\u0000-\u001F]/g, '').slice(0, 80), chiavi = Object.keys(parti).filter(function (k) { return ['A', 'B', 'I'].indexOf(k) >= 0; });
     var pulite = {}; chiavi.forEach(function (k) { pulite[k] = parti[k]; });
     if (!chiavi.length || !chiavi.some(function (k) { return pulite[k].length; })) { toast('Nel file non ci sono voci da caricare (le righe di esempio non contano).', 8000); return; }
-    if (!conferma) { salvaBriefing(pulite, nome); return; }
+    if (!conferma) { salvaBriefing(pulite, nome, false); return; }
     Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
     arrivo = { brief: pulite, nome: nome };
     $('ar-titolo').textContent = 'Briefing ricevuto';
@@ -1257,7 +1281,7 @@
   }
   function confermaPiano(sostituisci) {
     var a = arrivo; arrivo = null; chiudi('arrivo'); if (!a) return;
-    if (a.brief) { salvaBriefing(a.brief, a.nome); return; }
+    if (a.brief) { salvaBriefing(a.brief, a.nome, true); return; }
     var prima = piani.slice();
     if (sostituisci && a.uguale >= 0 && a.uguale < piani.length) piani[a.uguale] = a.piano;
     else { if (piani.length >= 12) { toast('Troppi piani sul telefono (massimo 12): togline uno dal Menu.', 8000); return; } piani.push(a.piano); }
