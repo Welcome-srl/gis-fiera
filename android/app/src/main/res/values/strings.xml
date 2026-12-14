@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GIS Fiera</string>
+    <string name="apri_piano">GIS Fiera – carica il piano</string>
 </resources>

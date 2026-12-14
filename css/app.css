@@ -234,3 +234,9 @@ body.con-piano{--demo:48px}
 .ar{width:10px;height:10px;background:var(--bianco);border:2px solid var(--az7)}
 .ar.h{display:none}
 .lbl.hl{font:700 11px/1 var(--tit);letter-spacing:.14em;text-transform:uppercase;color:var(--az7)}
+
+/* Elenco dei piani caricati (Menu) */
+.piani{margin:0 0 10px;overflow:visible}
+.piani li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
+.piani .t{font-size:14px;font-weight:700;color:var(--blu);min-width:0;overflow-wrap:anywhere}
+.piani .z{display:block;font-size:12px;font-weight:400;color:var(--grigio)}

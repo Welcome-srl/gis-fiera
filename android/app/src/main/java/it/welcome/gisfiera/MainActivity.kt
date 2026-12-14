@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Base64
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
@@ -18,7 +19,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -34,6 +37,8 @@ class MainActivity : Activity() {
     private var sceltaFile: ValueCallback<Array<Uri>>? = null
     private var fotoFile: File? = null
     private var fotoUri: Uri? = null
+    @Volatile private var fileInArrivo: ByteArray? = null
+    @Volatile private var nomeInArrivo: String = ""
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,13 +147,59 @@ class MainActivity : Activity() {
             }
         }
 
-        if (savedInstanceState == null) web.loadUrl("https://$HOST/assets/www/index.html")
+        if (savedInstanceState == null) {
+            leggiFileRicevuto(intent)
+            web.loadUrl("https://$HOST/assets/www/index.html")
+        }
         else web.restoreState(savedInstanceState)
     }
 
     private fun posizioneConcessa(): Boolean =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        leggiFileRicevuto(intent)
+    }
+
+    /**
+     * Un file Excel aperto o condiviso con l'app (da WhatsApp, dalla posta...): si legge in memoria
+     * e si avvisa la pagina, che chiede conferma all'operatore prima di caricarlo come piano.
+     */
+    private fun leggiFileRicevuto(i: Intent?) {
+        if (i == null) return
+        val uri: Uri = when (i.action) {
+            Intent.ACTION_VIEW -> i.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        } ?: return
+        if (uri.scheme != "content") return
+        try {
+            val dati = ByteArrayOutputStream()
+            contentResolver.openInputStream(uri)?.use { ingresso ->
+                val pezzo = ByteArray(65536)
+                var totale = 0
+                while (true) {
+                    val n = ingresso.read(pezzo)
+                    if (n < 0) break
+                    totale += n
+                    if (totale > MAX_FILE) return          // oltre 25 MB non e' un piano
+                    dati.write(pezzo, 0, n)
+                }
+            } ?: return
+            var nome = "piano.xlsx"
+            try {
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) nome = c.getString(0)
+                }
+            } catch (e: Exception) { /* nome non disponibile */ }
+            nomeInArrivo = nome
+            fileInArrivo = dati.toByteArray()
+            web.post { web.evaluateJavascript("window.gisFileInArrivo && window.gisFileInArrivo()", null) }
+        } catch (e: Exception) { /* file non leggibile */ }
+    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -174,6 +225,17 @@ class MainActivity : Activity() {
     }
 
     inner class Ponte {
+        @JavascriptInterface
+        fun nomeFileInArrivo(): String = nomeInArrivo
+
+        /** Consegna alla pagina il file ricevuto (in base64) una sola volta. */
+        @JavascriptInterface
+        fun prendiFileInArrivo(): String {
+            val dati = fileInArrivo ?: return ""
+            fileInArrivo = null
+            return Base64.encodeToString(dati, Base64.NO_WRAP)
+        }
+
         @JavascriptInterface
         fun apri(url: String) {
             val u = Uri.parse(url)
@@ -251,5 +313,6 @@ class MainActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         const val RICHIESTA_POSIZIONE = 1
         const val RICHIESTA_FILE = 2
+        const val MAX_FILE = 25 * 1024 * 1024
     }
 }

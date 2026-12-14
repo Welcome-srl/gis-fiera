@@ -195,9 +195,9 @@
   }
   /** Legge un file .xlsx (ArrayBuffer) e restituisce il piano: {foglio, turni, fogliIgnorati, ...}. */
   function leggiXlsx(buf) {
-    var b = new Uint8Array(buf);
+    var b = new Uint8Array(buf), zip;
     if (b.length > 25 * 1024 * 1024) return Promise.reject(new Error('File troppo grande (massimo 25 MB).'));
-    var zip = elencoZip(b);
+    try { zip = elencoZip(b); } catch (e) { return Promise.reject(e); }
     return Promise.all([estrai(b, zip['xl/workbook.xml']), estrai(b, zip['xl/_rels/workbook.xml.rels']), estrai(b, zip['xl/sharedStrings.xml'])]).then(function (x) {
       if (!x[0]) throw new Error('Il file non contiene fogli di lavoro.');
       var rel = {}, m, re = /<Relationship\b[^>]*>/g;

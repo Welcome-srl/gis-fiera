@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.11.0',
+    versione: '0.12.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -350,7 +350,7 @@
   }
 
   // --- Pannelli --------------------------------------------------------------
-  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala' };
+  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala', arrivo: null };
   function apri(id) {
     Object.keys(PANNELLI).forEach(function (k) { if (k !== id) chiudi(k, true); });
     $(id).hidden = false;
@@ -361,6 +361,7 @@
     $(id).hidden = true;
     if (PANNELLI[id]) $(PANNELLI[id]).setAttribute('aria-expanded', 'false');
     if (id === 'detail') { selezionato = null; aggiorna(); }
+    if (id === 'arrivo') arrivo = null;
     if (id === 'nuovo') { posando = null; bozza = null; if (segnaposto) { map.removeLayer(segnaposto); segnaposto = null; } }
   }
   function commuta(id) { if ($(id).hidden) apri(id); else chiudi(id); }
@@ -614,10 +615,11 @@
   // elenco o registro rimasto da versioni precedenti viene cancellato.
   var NOMI = APK;
   // Piano operativo (Excel) e posizioni delle postazioni: solo nell'app installata
-  var K_PIANO = 'gisfiera.piano.v1', K_POS = 'gisfiera.posizioni.v1';
+  var K_PIANO = 'gisfiera.piano.v1', K_PIANI = 'gisfiera.piani.v1', K_POS = 'gisfiera.posizioni.v1';
+  var piani = [];                // i piani caricati: ognuno porta le sue postazioni
   var piano = null, luogoDi = {}, ignorate = [], giorni = [], posizioni = {}, giornoSel = '';
   if (!NOMI) {
-    try { [K_OP, K_PR, K_WA, K_PIANO].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* memoria non disponibile */ }
+    try { [K_OP, K_PR, K_WA, K_PIANO, K_PIANI].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* memoria non disponibile */ }
     $('uf-nomi').hidden = true; $('uf-solo-app').hidden = false; $('d-op').hidden = true;
   }
   function leggiK(k, vuoto) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? vuoto : v; } catch (e) { return vuoto; } }
@@ -769,6 +771,13 @@
   function aggiornaElencoPresenze() { aggiorna(); }
 
   // --- Piano operativo ---------------------------------------------------------
+  // la mappa lavora sull'unione dei piani caricati
+  function unisci() {
+    if (!piani.length) { piano = null; return; }
+    var tutti = [];
+    piani.forEach(function (p) { p.turni.forEach(function (t) { tutti.push(t); }); });
+    piano = { turni: tutti };
+  }
   function pianoAttivo() { return !!(NOMI && piano && Array.isArray(piano.turni) && piano.turni.length); }
   function preparaPiano() {
     luogoDi = {}; ignorate = []; giorni = [];
@@ -816,9 +825,18 @@
   $('g-prima').addEventListener('click', function () { cambiaGiorno(-1); });
   $('g-dopo').addEventListener('click', function () { cambiaGiorno(1); });
   if (NOMI) {
-    piano = leggiK(K_PIANO, null);
-    if (!piano || typeof piano !== 'object' || !Array.isArray(piano.turni)) piano = null;
-    else piano.turni = piano.turni.filter(function (t) { return t && typeof t.a === 'string' && typeof t.g === 'string' && typeof t.n === 'string'; });
+    piani = leggiK(K_PIANI, null);
+    if (!Array.isArray(piani)) {                       // dalla versione con un solo piano
+      var vecchio = leggiK(K_PIANO, null);
+      piani = (vecchio && typeof vecchio === 'object' && Array.isArray(vecchio.turni)) ? [vecchio] : [];
+      if (piani.length && scriviK(K_PIANI, piani)) { try { localStorage.removeItem(K_PIANO); } catch (e) { /* resta la copia vecchia */ } }
+    }
+    piani = piani.filter(function (p) { return p && typeof p === 'object' && Array.isArray(p.turni); });
+    piani.forEach(function (p) {
+      p.turni = p.turni.filter(function (t) { return t && typeof t.a === 'string' && typeof t.g === 'string' && typeof t.n === 'string'; });
+      p.file = String(p.file || 'piano').slice(0, 80); p.foglio = String(p.foglio || '').slice(0, 60);
+    });
+    unisci();
     posizioni = leggiK(K_POS, {});
     if (!posizioni || typeof posizioni !== 'object' || Array.isArray(posizioni)) posizioni = {};
     preparaPiano();
@@ -829,37 +847,96 @@
     if (on) {
       var L = tuttiILuoghi(), posate = 0, mobili = 0;
       L.forEach(function (l) { var p = ha(posizioni, l) ? posizioni[l] : null; if (p && p.fisso === false) mobili++; else if (p && num(p.lat)) posate++; });
-      txt = 'Piano: ' + (piano.file || '') + ' · foglio "' + (piano.foglio || '') + '" · ' + piano.turni.length + ' turni · ' + giorni.length + ' giorni (' +
+      var nonLetti = {}; piani.forEach(function (p) { (p.ignorati || []).forEach(function (n) { nonLetti[n] = 1; }); });
+      txt = (piani.length === 1 ? '1 piano caricato' : piani.length + ' piani caricati') + ' · ' + piano.turni.length + ' turni · ' + giorni.length + ' giorni (' +
         giornoIt(giorni[0]) + '–' + giornoIt(giorni[giorni.length - 1]) + ') · ' + L.length + ' postazioni: ' + posate + ' sulla mappa, ' +
         (L.length - posate - mobili) + ' da posare, ' + mobili + ' senza punto fisso.' +
         (ignorate.length ? ' Parole ignorate nei nomi: ' + ignorate.join(', ') + '.' : '') +
-        (piano.ignorati && piano.ignorati.length ? ' Fogli non letti: ' + piano.ignorati.join(', ') + '.' : '');
+        (Object.keys(nonLetti).length ? ' Fogli non letti: ' + Object.keys(nonLetti).join(', ') + '.' : '');
     }
     $('uf-piano').textContent = txt;
+    var ul = $('uf-piani'); ul.textContent = '';
+    piani.forEach(function (p, i) {
+      var li = el('li'), t = el('span', 't', p.file);
+      t.appendChild(el('span', 'z', (p.foglio ? 'foglio "' + p.foglio + '" · ' : '') + p.turni.length + ' turni' + (p.caricato ? ' · caricato il ' + new Date(p.caricato).toLocaleDateString('it-IT') : '')));
+      li.appendChild(t);
+      var b = el('button', 'lnk', 'Togli'); b.type = 'button'; b.setAttribute('aria-label', 'Togli il piano ' + p.file);
+      var prima = 0;
+      b.addEventListener('click', function () {
+        if (Date.now() - prima > 4000) { prima = Date.now(); b.textContent = 'Conferma'; return; }
+        piani.splice(i, 1); scriviK(K_PIANI, piani); dopoCambioPiani(); toast('Piano tolto: ' + p.file + '.');
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
     $('btn-piano-via').disabled = !on;
     $('btn-pos-esporta').disabled = !Object.keys(posizioni).length;
   }
   $('btn-piano').addEventListener('click', function () { $('file-piano').click(); });
+  function dopoCambioPiani() {
+    unisci(); preparaPiano();
+    Object.keys(PANNELLI).forEach(function (k) { if (k !== 'menu') chiudi(k); });
+    caricaPresidi(ultimoFc || { features: [] }); barraGiorno(); statoUffici();
+  }
+  // Ogni file viene prima letto e riassunto; si carica solo dopo la conferma. Un piano con lo stesso
+  // foglio di uno gia' presente lo aggiorna, altrimenti si aggiunge: ogni piano porta le sue postazioni.
+  var arrivo = null;
+  function esaminaPiano(buf, nomeFile) {
+    return Piano.leggiXlsx(buf).then(function (p) {
+      var nome = String(nomeFile || 'piano.xlsx').replace(/[\u0000-\u001F]/g, '').slice(0, 80);
+      var bozzaP = { file: nome, foglio: String(p.foglio).trim().slice(0, 60), caricato: new Date().toISOString(), turni: p.turni,
+                     ignorati: p.fogliIgnorati.map(function (n) { return String(n).trim().slice(0, 40); }).slice(0, 20) };
+      var gg = {}; p.turni.forEach(function (t) { gg[t.g] = 1; }); gg = Object.keys(gg).sort();
+      var aa = {}; p.turni.forEach(function (t) { aa[t.a] = 1; });
+      var uguale = -1;
+      piani.forEach(function (q, i) { if (uguale < 0 && norm(q.foglio) === norm(bozzaP.foglio) && bozzaP.foglio) uguale = i; });
+      arrivo = { piano: bozzaP, uguale: uguale };
+      $('ar-nome').textContent = nome;
+      $('ar-nota').textContent = 'Foglio "' + bozzaP.foglio + '" · ' + p.turni.length + ' turni · ' + Object.keys(aa).length + ' nomi di postazione · dal ' +
+        giornoIt(gg[0]) + ' al ' + giornoIt(gg[gg.length - 1]) + '. ' +
+        (uguale >= 0 ? 'Sul telefono c\'è già un piano con lo stesso foglio (' + piani[uguale].file + ').'
+                     : (piani.length ? 'Si aggiunge ai ' + piani.length + ' già caricati.' : 'È il primo piano su questo telefono.')) +
+        ' Posizioni delle postazioni e registro delle presenze restano.';
+      $('ar-si').textContent = uguale >= 0 ? 'Aggiorna il piano esistente' : 'Aggiungi questo piano';
+      $('ar-agg').hidden = uguale < 0;
+      Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
+      arrivo = { piano: bozzaP, uguale: uguale };
+      apri('arrivo');
+    }).catch(function (err) { toast('Piano non leggibile. ' + (err && err.message ? err.message : ''), 9000); });
+  }
+  function confermaPiano(sostituisci) {
+    var a = arrivo; arrivo = null; chiudi('arrivo'); if (!a) return;
+    var prima = piani.slice();
+    if (sostituisci && a.uguale >= 0 && a.uguale < piani.length) piani[a.uguale] = a.piano;
+    else { if (piani.length >= 12) { toast('Troppi piani sul telefono (massimo 12): togline uno dal Menu.', 8000); return; } piani.push(a.piano); }
+    if (!scriviK(K_PIANI, piani)) { piani = prima; return; }
+    filtro.servizio = ''; dopoCambioPiani(); chiudi('menu');
+    var L = tuttiILuoghi(), mancano = L.filter(function (l) { return !ha(posizioni, l); }).length;
+    toast((sostituisci && a.uguale >= 0 ? 'Piano aggiornato: ' : 'Piano aggiunto: ') + a.piano.turni.length + ' turni. In tutto ' + L.length + ' postazioni' +
+      (mancano ? ', ' + mancano + ' da posare (aprile da Elenco).' : '.'), 9000);
+  }
+  $('ar-si').addEventListener('click', function () { confermaPiano(true); });
+  $('ar-agg').addEventListener('click', function () { confermaPiano(false); });
+  $('ar-no').addEventListener('click', function () { arrivo = null; chiudi('arrivo'); toast('Piano non caricato.'); });
   $('file-piano').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
     if (f.size > 25 * 1024 * 1024) { toast('File troppo grande (massimo 25 MB).'); e.target.value = ''; return; }
     var rd = new FileReader();
     rd.onerror = function () { toast('Il file non si legge.'); e.target.value = ''; };
-    rd.onload = function () {
-      e.target.value = '';
-      Piano.leggiXlsx(rd.result).then(function (p) {
-        var nuovo = { file: String(f.name).slice(0, 80), foglio: String(p.foglio).slice(0, 60), caricato: new Date().toISOString(), turni: p.turni,
-                      ignorati: p.fogliIgnorati.map(function (n) { return String(n).trim().slice(0, 40); }).slice(0, 20) };
-        if (!scriviK(K_PIANO, nuovo)) return;
-        piano = nuovo; giornoSel = ''; preparaPiano(); filtro.servizio = '';
-        Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
-        caricaPresidi(ultimoFc || { features: [] }); barraGiorno(); statoUffici();
-        var L = tuttiILuoghi(), mancano = L.filter(function (l) { return !ha(posizioni, l); }).length;
-        toast('Piano caricato: ' + piano.turni.length + ' turni, ' + L.length + ' postazioni' + (mancano ? ', ' + mancano + ' da posare (aprile da Elenco).' : '.'), 9000);
-      }).catch(function (err) { toast('Piano non caricato. ' + (err && err.message ? err.message : ''), 9000); });
-    };
+    rd.onload = function () { e.target.value = ''; esaminaPiano(rd.result, f.name); };
     rd.readAsArrayBuffer(f);
   });
+  // "Apri con GIS Fiera": un piano ricevuto su WhatsApp o per posta arriva qui dal guscio Android.
+  window.gisFileInArrivo = function () {
+    if (!NOMI || !PONTE || typeof PONTE.prendiFileInArrivo !== 'function') return;
+    var nome = '', b64 = '';
+    try { nome = String(PONTE.nomeFileInArrivo() || 'piano.xlsx'); b64 = String(PONTE.prendiFileInArrivo() || ''); } catch (e) { return; }
+    if (!b64) return;
+    var bin;
+    try { bin = atob(b64); } catch (e) { toast('Il file ricevuto non si legge.'); return; }
+    var buf = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    esaminaPiano(buf.buffer, nome);
+  };
   $('btn-pos-esporta').addEventListener('click', function () {
     consegna('posizioni-postazioni-' + oggi() + '.csv', [['Postazione', 'Servizio', 'Latitudine', 'Longitudine', 'Punto fisso']].concat(
       Object.keys(posizioni).sort().map(function (l) { var p = posizioni[l];
@@ -969,10 +1046,9 @@
   dueTocchi($('btn-svuota'), 'svuota', 'Svuota il registro (dopo l\'invio)', function () {
     presenze = []; scriviK(K_PR, presenze); statoUffici(); if (selezionato) disegnaOperatori(selezionato); toast('Registro svuotato.');
   });
-  dueTocchi($('btn-piano-via'), 'piano', 'Togli il piano dal telefono', function () {
-    piano = null; try { localStorage.removeItem(K_PIANO); } catch (e) { /* memoria non disponibile */ }
-    preparaPiano(); Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
-    caricaPresidi(ultimoFc || { features: [] }); barraGiorno(); statoUffici(); toast('Piano tolto da questo telefono. Le posizioni delle postazioni restano salvate.', 7000);
+  dueTocchi($('btn-piano-via'), 'piano', 'Togli tutti i piani dal telefono', function () {
+    piani = []; try { localStorage.removeItem(K_PIANI); localStorage.removeItem(K_PIANO); } catch (e) { /* memoria non disponibile */ }
+    dopoCambioPiani(); toast('Piani tolti da questo telefono. Le posizioni delle postazioni restano salvate.', 7000);
   });
   dueTocchi($('btn-togli'), 'togli', 'Cancella l\'elenco operatori', function () {
     elenco = { file: '', caricato: '', righe: [] }; scriviK(K_OP, elenco); statoUffici(); if (selezionato) disegnaOperatori(selezionato); toast('Elenco operatori cancellato da questo telefono.');
@@ -1090,6 +1166,7 @@
   }
 
   if (pianoAttivo()) barraGiorno();
+  window.gisFileInArrivo();      // un file aperto con l'app prima che la pagina fosse pronta
   $('ver').textContent = 'Versione ' + CFG.versione + (APK ? ' · app Android' : ' · web') + ' · demo open (fase 1)';
   rete();
   caricaDati(false);

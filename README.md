@@ -129,6 +129,13 @@ sceglie e l'invio si conferma dentro WhatsApp.
 *Menu ☰ → Uffici → Carica il piano operativo (Excel)* legge direttamente il file `.xlsx` del piano,
 senza conversioni. Il codice è in `js/piano.js`, senza librerie esterne.
 
+- **Più piani insieme:** ogni file porta le sue postazioni e si aggiunge agli altri (fino a 12). Prima
+  di caricarlo l'app mostra un riepilogo (foglio, turni, giorni). Se sul telefono c'è già un piano con
+  lo stesso nome di foglio propone di **aggiornarlo**, altrimenti di aggiungerlo. Dal Menu ogni piano
+  si può togliere da solo.
+- **Da WhatsApp o dalla posta:** l'ufficio invia il file del piano; sul telefono si tocca il file e si
+  sceglie **GIS Fiera – carica il piano** (oppure *Condividi → GIS Fiera*). L'app mostra il riepilogo e
+  chiede conferma, come per il caricamento dal Menu. Vale per i file `.xlsx`.
 - **Foglio letto:** il primo che ha le colonne `AREA`, `DATA`, `1 DALLE`, `1 ALLE`, `COGNOME NOME 1`,
   `2 DALLE`, `2 ALLE`, `COGNOME NOME 2` (intestazioni entro le prime righe). Gli altri fogli (tariffe,
   riposi, proposte di turni) non vengono letti; il menu li elenca.

@@ -71,6 +71,17 @@
   </div>
 </section>
 
+<section id="arrivo" class="sheet" hidden aria-label="Piano ricevuto">
+  <div class="sheet-h"><h2>Piano ricevuto</h2><button class="ico" data-close="arrivo" aria-label="Annulla">✕</button></div>
+  <div class="form">
+    <p class="meta"><strong id="ar-nome"></strong></p>
+    <p id="ar-nota" class="hint"></p>
+    <button id="ar-si" class="act" type="button">Aggiungi questo piano</button>
+    <button id="ar-agg" class="act sec" type="button" hidden>Aggiungi come piano separato</button>
+    <button id="ar-no" class="act sec" type="button">Annulla</button>
+  </div>
+</section>
+
 <section id="segn" class="sheet" hidden aria-label="Nuova segnalazione">
   <div class="sheet-h"><h2>Segnalazione</h2><button class="ico" data-close="segn" aria-label="Chiudi segnalazione">✕</button></div>
   <div class="form">
@@ -97,9 +108,10 @@
   <p id="uf-solo-app" class="hint" hidden>Elenco operatori e presenze sono disponibili solo nell'app installata sul telefono: sul sito non si caricano e non si conservano nomi.</p>
   <div id="uf-nomi">
   <p id="uf-piano" class="hint"></p>
+  <ul id="uf-piani" class="rows piani"></ul>
   <input id="file-piano" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  <button id="btn-piano" class="act">Carica il piano operativo (Excel)</button>
-  <button id="btn-piano-via" class="act sec">Togli il piano dal telefono</button>
+  <button id="btn-piano" class="act">Carica un piano operativo (Excel)</button>
+  <button id="btn-piano-via" class="act sec">Togli tutti i piani dal telefono</button>
   <input id="file-pos" type="file" accept=".csv,text/csv,text/plain" hidden>
   <button id="btn-pos-esporta" class="act sec">Esporta le posizioni delle postazioni</button>
   <button id="btn-pos-carica" class="act sec">Carica le posizioni (CSV)</button>
