@@ -49,12 +49,19 @@
   <div class="sheet-h"><h2 id="d-title"></h2><button class="ico" data-close="detail" aria-label="Chiudi dettaglio">✕</button></div>
   <dl id="d-body" class="dl"></dl>
   <div id="d-op" class="ops" aria-label="Operatori della postazione"></div>
-  <div id="d-piano" class="ops elim" hidden><button id="btn-posa" class="act">Posa sulla mappa</button><button id="btn-nofisso" class="act sec">Senza punto fisso (servizio mobile)</button></div>
+  <div id="d-piano" class="ops elim" hidden><label class="campo">Area della postazione<select id="d-area"></select></label><label class="campo">Servizio<select id="d-sv"></select></label><button id="btn-posa" class="act sec">Posa sulla mappa</button><button id="btn-nofisso" class="act sec">Senza punto fisso (servizio mobile)</button></div>
   <div class="ops elim"><button id="btn-elimina" class="act sec" hidden>Elimina questo punto</button></div>
   <div class="stato-set" role="group" aria-label="Imposta stato (solo su questo telefono)">
     <span class="hint">Stato (modifica locale di prova)</span>
     <div id="d-stati" class="chips set"></div>
   </div>
+</section>
+
+<section id="area" class="sheet" hidden aria-label="Area">
+  <div class="sheet-h"><h2 id="a-title"></h2><button class="ico" data-close="area" aria-label="Chiudi area">✕</button></div>
+  <p id="a-giorno" class="a-g"></p>
+  <div id="a-serv"></div>
+  <p id="a-nota" class="hint a-n"></p>
 </section>
 
 <section id="nuovo" class="sheet" hidden aria-label="Nuova postazione">

@@ -109,6 +109,24 @@ e da OpenStreetMap; quelle marcate `verifica` (angoli della hall, Cancello Sud, 
 EST 1-2) sono stimate e vanno confermate sul posto. La planimetria del quartiere, di proprietà IEG, è
 servita solo come riferimento per nomi e collocazione: non è nel repository.
 
+## Modalità per servizio: le aree sono spot
+
+Ogni area (padiglioni, hall, angoli, garitte, viali, cancelli, parcheggi) è uno **spot che si tocca**.
+Dentro ci sono i servizi previsti per quell'area, ognuno con il suo stato:
+
+- **attivo**: nel piano del giorno ci sono turni per quel servizio in quell'area;
+- **non previsto**: nessun turno;
+- **scoperto**: si segna a mano (vale per quel giorno, su quel telefono).
+
+Sotto ogni servizio c'è l'**ordine di servizio del giorno**: postazioni, orari e addetti presi dal
+piano caricato (solo nell'app installata). Toccando la postazione si aprono le presenze.
+Il selettore dei servizi in alto lascia sulla mappa solo le aree che hanno quel servizio.
+
+Le postazioni del piano entrano nelle aree in due modi: **proposta dal nome** (es. `CANCELLO A1` →
+Garitta A1, `GUARDAROBA HALL SUD` → Hall Sud, servizio guardaroba) oppure **scelta a mano** dal
+dettaglio della postazione (Area della postazione, Servizio). Le scelte si esportano e si caricano
+con il file delle posizioni (colonna `Area`). Le parole chiave dei servizi sono provvisorie.
+
 ## Segnalazioni con foto
 
 Il pulsante **Segnala** apre un modulo: si scatta la foto, si sceglie il tipo di servizio (gli stessi

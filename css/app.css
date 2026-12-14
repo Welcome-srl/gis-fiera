@@ -240,3 +240,32 @@ body.con-piano{--demo:48px}
 .piani li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
 .piani .t{font-size:14px;font-weight:700;color:var(--blu);min-width:0;overflow-wrap:anywhere}
 .piani .z{display:block;font-size:12px;font-weight:400;color:var(--grigio)}
+
+/* Aree come spot: quadrato con lo stato del servizio; dentro, l'ordine di servizio del giorno */
+.ar{width:14px;height:14px;background:var(--bianco);border:2px solid var(--az7)}
+.ar.h{display:block}
+.ar.attivo{background:var(--az);border-color:var(--bianco);outline:1px solid var(--blu)}
+.ar.scoperto{background:var(--bianco);border-color:var(--scoperto);outline:1px solid var(--scoperto);position:relative}
+.ar.scoperto::after{content:'!';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 11px/1 var(--txt);color:var(--scoperto)}
+.ar.nonprevisto{border-color:var(--chiuso);border-style:dashed}
+.ar.sel{outline:3px solid var(--blu)}
+#area .sheet-h{position:sticky;top:0;background:var(--bianco);z-index:2}
+.a-g{margin:0;padding:10px 16px 6px;font:700 12px/1.3 var(--tit);letter-spacing:.12em;text-transform:uppercase;color:var(--az7)}
+.a-n{padding:10px 16px 16px;margin:0}
+.as{padding:12px 16px 14px;border-top:1px solid var(--filo)}
+.as.giu{opacity:.55}
+.as-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.as-h .sg{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font:700 12px/1 var(--tit);color:var(--blu);border:1px solid var(--blu)}
+.as-n{flex:1;font:700 15px/1.2 var(--txt);color:var(--blu)}
+.as-h .s{font-size:12px;letter-spacing:.06em}
+.as-l{display:block;width:100%;min-height:44px;padding:6px 0 2px;background:none;border:0;text-align:left;font:inherit}
+.as-l .t{display:block;font-weight:700;color:var(--az7)}
+.as-l .z{display:block;font-size:13px;color:var(--grigio)}
+.as-t{list-style:none;margin:0 0 8px;padding:0}
+.as-t li{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:14px;border-bottom:1px solid var(--filo)}
+.as-t .o{flex:0 0 92px;color:var(--grigio);font-variant-numeric:tabular-nums}
+.as-t .n{flex:1;color:var(--ink)}
+.as-t .e{font-size:11px;letter-spacing:.06em;font-weight:700;color:var(--blu)}
+.as .hint{margin:0 0 8px}
+.as .chips{margin-top:8px}
+.campo select{width:100%;height:44px;margin:8px 0 0;padding:0 4px;font:inherit;color:var(--blu);background:#fff;border:0;border-bottom:1px solid var(--blu);border-radius:0}

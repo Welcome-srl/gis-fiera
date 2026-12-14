@@ -156,7 +156,7 @@ def main():
     aree = []
     def area(codice, tipo, nome, xy, servizi, **altro):
         aree.append(feat("Point", punto(xy), codice=codice, tipo=tipo, nome=nome, servizi=servizi, **altro))
-    S_PAD = ["controlli", "accoglienza", "struttura"]
+    S_PAD = ["controlli", "accoglienza", "biglietteria", "guardaroba", "struttura"]   # tutti, tranne il parcheggio
     S_HALL = ["controlli", "accoglienza", "biglietteria", "guardaroba", "struttura"]
     S_CTRL = ["controlli"]
     for nome in sorted(NOMI, key=lambda n: (n[0], int(n[1:]))):

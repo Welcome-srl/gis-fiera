@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.12.0',
+    versione: '0.13.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -115,7 +115,13 @@
             .addTo(gIng);
           return;
         }
-        var lyr = L.geoJSON(f, { style: stilePad, interactive: false });
+        var tocca = p.tipo === 'padiglione' || p.tipo === 'parcheggio';
+        var lyr = L.geoJSON(f, { style: stilePad, interactive: tocca, bubblingMouseEvents: true });
+        if (tocca) lyr.on('click', function (e) {          // tutta la sagoma apre l'area
+          if (aggiungo || posando) return;
+          var a = areaDellaSagoma(p);
+          if (a) { L.DomEvent.stop(e); apriArea(a); }
+        });
         if (p.tipo === 'parcheggio') {
           lyr.bindTooltip(etichetta(p.etichetta), { permanent: true, direction: 'center', className: 'lbl p' }).addTo(gPark);
         } else {
@@ -132,8 +138,18 @@
   var areeLista = [];
   var TIPI_AREA = [['padiglione', 'Padiglioni'], ['hall', 'Hall'], ['angolo', 'Angoli della hall'], ['garitta', 'Garitte'],
                    ['viale', 'Viali'], ['cancello', 'Cancelli'], ['parcheggio', 'Parcheggi']];
+  var areaPer = {}, areaSel = null, autoArea = {};
+  function areaDellaSagoma(p) {
+    if (p.tipo === 'padiglione') return (typeof p.id === 'string' && ha(areaPer, p.id)) ? areaPer[p.id] : null;
+    var n = piatto(p.etichetta);
+    return areeLista.filter(function (a) { return a.tipo === 'parcheggio' && (piatto(a.nome) === n || piatto(a.nome) === piatto('Parcheggio ' + p.etichetta) || a.codice === p.id); })[0] || null;
+  }
+  function iconaArea(a, stato, sel) {
+    var sotto = a.tipo === 'padiglione' || a.tipo === 'parcheggio';     // sotto la scritta gia' presente
+    return L.divIcon({ className: 'mk-hit', iconSize: [30, 30], iconAnchor: [15, sotto ? 1 : 15], html: '<div class="ar ' + stato + (sel ? ' sel' : '') + '"></div>' });
+  }
   function disegnaAree(fc) {
-    gAree.clearLayers(); areeLista = [];
+    gAree.clearLayers(); areeLista = []; areaPer = {}; autoArea = {};
     var scartati = 0;
     ((fc && fc.features) || []).forEach(function (f) {
       try {
@@ -145,17 +161,156 @@
           return;
         }
         if (g.type !== 'Point' || !num(g.coordinates[0]) || !num(g.coordinates[1])) { scartati++; return; }
-        areeLista.push({ codice: p.codice, tipo: String(p.tipo || ''), nome: p.nome, ll: [g.coordinates[1], g.coordinates[0]],
-                         servizi: Array.isArray(p.servizi) ? p.servizi.filter(function (v) { return ha(SERVIZIO, v); }) : [] });
-        if (p.tipo === 'padiglione' || p.tipo === 'parcheggio') return;        // gia' etichettati dalla loro sagoma
-        L.marker([g.coordinates[1], g.coordinates[0]], { icon: L.divIcon({ className: '', iconSize: [10, 10], iconAnchor: [5, 5], html: '<div class="ar ' + (p.tipo === 'hall' ? 'h' : '') + '"></div>' }), interactive: false, keyboard: false })
-          .bindTooltip(etichetta(p.tipo === 'angolo' ? p.codice : p.nome), { permanent: true, direction: p.tipo === 'hall' ? 'center' : 'right', offset: p.tipo === 'hall' ? [0, 0] : [6, 0], className: 'lbl ' + (p.tipo === 'hall' ? 'hl' : 'p') })
-          .addTo(gAree);
+        var a = { codice: p.codice, tipo: String(p.tipo || ''), nome: p.nome, ll: [g.coordinates[1], g.coordinates[0]], nelPiano: typeof p.nel_piano === 'string' ? p.nel_piano : '',
+                  servizi: Array.isArray(p.servizi) ? p.servizi.filter(function (v) { return ha(SERVIZIO, v); }) : [], m: null };
+        areeLista.push(a); areaPer[a.codice] = a;
+        // ogni area e' uno spot che si tocca: dentro ci sono i suoi servizi
+        a.m = L.marker(a.ll, { icon: iconaArea(a, 'nonprevisto', false), keyboard: true, title: a.nome, alt: 'Area ' + a.nome, zIndexOffset: -500 });
+        a.m.on('click', function (e) {
+          if (aggiungo) { nuovoPunto(e.originalEvent ? map.mouseEventToLatLng(e.originalEvent) : e.latlng); return; }
+          apriArea(a);
+        });
+        if (p.tipo !== 'padiglione' && p.tipo !== 'parcheggio')
+          a.m.bindTooltip(etichetta(p.tipo === 'angolo' ? p.codice : p.nome), { permanent: true, direction: 'right', offset: [8, 0], className: 'lbl ' + (p.tipo === 'hall' ? 'hl' : 'p') });
+        a.m.addTo(gAree);
       } catch (e) { scartati++; console.warn('Area scartata', e); }
     });
     etichette();
+    if (ultimoFc) caricaPresidi(ultimoFc); else aggiornaAree();
     return scartati;
   }
+
+  // --- Modalita' per servizio: in ogni area, lo stato di ciascun servizio -----
+  // Stato: dal piano del giorno (turni = attivo, nessun turno = non previsto) oppure segnato a mano.
+  var K_AS = 'gisfiera.areastati.v1', areaStati = {};
+  try { areaStati = JSON.parse(localStorage.getItem(K_AS) || '{}'); } catch (e) { areaStati = {}; }
+  if (!areaStati || typeof areaStati !== 'object' || Array.isArray(areaStati)) areaStati = {};
+  (function () {                                     // i segni a mano valgono per il loro giorno: i vecchi si tolgono
+    var d = new Date(Date.now() - 45 * 864e5), lim = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    Object.keys(areaStati).forEach(function (k) { if (k.slice(0, 10) < lim || ['attivo', 'scoperto', 'nonprevisto'].indexOf(areaStati[k]) < 0) delete areaStati[k]; });
+  })();
+  var STATI_AREA = [['attivo', 'ATTIVO'], ['scoperto', 'SCOPERTO'], ['nonprevisto', 'NON PREVISTO']];
+  function giornoAree() { return pianoAttivo() ? giornoSel : oggi(); }
+  function piatto(v) { return ' ' + String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim() + ' '; }
+  // a quale area appartiene una postazione del piano: scelta a mano, altrimenti proposta dal nome
+  function areaProposta(l) {
+    if (ha(autoArea, l)) return autoArea[l];
+    var n = piatto(l), meglio = '', lung = 0;
+    areeLista.forEach(function (a) {
+      var c = [a.nome], k = a.codice.replace(/^[A-Z]+-/, '');
+      if (a.nelPiano) c.push(a.nelPiano);
+      if (a.tipo === 'padiglione') c.push('PAD ' + a.codice, 'PAD' + a.codice, a.codice);
+      if (a.tipo === 'garitta') c.push('CANCELLO ' + k, 'TORNELLO ' + k, 'VARCO ' + k);
+      if (a.tipo === 'parcheggio') c.push(a.nome.replace(/(\D) (\d)/g, '$1$2'), a.nome.replace(/^Parcheggio/i, 'P'), a.nome.replace(/^Parcheggio/i, 'P').replace(/(\D) (\d)/g, '$1$2'));
+      c.forEach(function (v) { v = piatto(v); if (v.length > lung && n.indexOf(v) >= 0) { meglio = a.codice; lung = v.length; } });
+    });
+    autoArea[l] = meglio;
+    return meglio;
+  }
+  function areaDi(l) {
+    var pos = ha(posizioni, l) ? posizioni[l] : null;
+    if (pos && typeof pos.area === 'string' && pos.area) return ha(areaPer, pos.area) ? pos.area : '';
+    return areaProposta(l);
+  }
+  function servizioProposto(l) {
+    var n = piatto(l);
+    if (/ (PARCHEGGI\w*|PARK\w*) /.test(n)) return 'parcheggio';
+    if (/ GUARDAROB\w* /.test(n)) return 'guardaroba';
+    if (/ (BIGLIETT\w*|CASS[AE]) /.test(n)) return 'biglietteria';
+    if (/ (INFO\w*|ACCOGLIENZ\w*|HOSTESS|ACCREDIT\w*) /.test(n)) return 'accoglienza';
+    if (/ (CANCELL\w*|TORNELL\w*|SATE|CONTROLL\w*|GARITT\w*|VARC\w*|VIALE) /.test(n)) return 'controlli';
+    var a = areaProposta(l);
+    return (a && areaPer[a].servizi.length === 1) ? areaPer[a].servizi[0] : '';
+  }
+  function servizioLuogo(l) {
+    var pos = ha(posizioni, l) ? posizioni[l] : null;
+    return (pos && typeof pos.servizio === 'string' && ha(SERVIZIO, pos.servizio)) ? pos.servizio : servizioProposto(l);
+  }
+  function turniPerArea() {
+    var per = {};
+    if (pianoAttivo()) luoghiDelGiorno().forEach(function (g) {
+      var c = areaDi(g.luogo); if (!c) return;
+      var sv = servizioLuogo(g.luogo) || 'altro';
+      ((per[c] || (per[c] = {}))[sv] || (per[c][sv] = [])).push(g);
+    });
+    return per;
+  }
+  function serviziArea(a, per) {
+    var l = a.servizi.slice();
+    Object.keys(per || {}).forEach(function (k) { if (l.indexOf(k) < 0) l.push(k); });
+    return l;
+  }
+  function statoServ(a, sv, per) {
+    var k = giornoAree() + '|' + a.codice + '|' + sv;
+    if (ha(areaStati, k)) return areaStati[k];
+    return (per && per[sv] && per[sv].length) ? 'attivo' : 'nonprevisto';
+  }
+  function aggiornaAree() {
+    var tutti = turniPerArea();
+    areeLista.forEach(function (a) {
+      if (!a.m) return;
+      var per = tutti[a.codice] || {}, lista = serviziArea(a, per);
+      if (filtro.servizio) lista = lista.indexOf(filtro.servizio) >= 0 ? [filtro.servizio] : [];
+      var st = lista.map(function (sv) { return statoServ(a, sv, per); });
+      var s = st.indexOf('scoperto') >= 0 ? 'scoperto' : (st.indexOf('attivo') >= 0 ? 'attivo' : 'nonprevisto');
+      var vedi = lista.length > 0 && filtro[s === 'nonprevisto' ? 'chiuso' : s];
+      a.m.setIcon(iconaArea(a, s, a === areaSel));
+      if (vedi) { if (!gAree.hasLayer(a.m)) gAree.addLayer(a.m); } else if (gAree.hasLayer(a.m)) gAree.removeLayer(a.m);
+    });
+  }
+  function apriArea(a) {
+    areaSel = a;
+    var conP = pianoAttivo(), per = turniPerArea()[a.codice] || {};
+    $('a-title').textContent = a.nome;
+    $('a-giorno').textContent = 'Ordine di servizio' + (conP ? ' · ' + new Date(giornoSel + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long' }) + ' ' + giornoIt(giornoSel) : ' · ' + giornoIt(oggi()));
+    $('a-nota').textContent = conP ? 'Lo stato viene dal piano del giorno; toccando ATTIVO, SCOPERTO o NON PREVISTO lo segni a mano su questo telefono.'
+      : (NOMI ? 'Nessun piano caricato: turni e nomi del giorno compaiono qui dopo aver caricato un piano (Menu → Uffici, oppure aprendo con GIS Fiera il file ricevuto). Intanto lo stato si segna a mano.'
+              : 'Turni e nomi del giorno si vedono solo nell\'app installata, dopo aver caricato il piano. Qui lo stato si segna a mano.');
+    var box = $('a-serv'); box.textContent = '';
+    serviziArea(a, per).forEach(function (sv) {
+      var S = ha(SERVIZIO, sv) ? SERVIZIO[sv] : ALTRO, st = statoServ(a, sv, per), luoghi = per[sv] || [];
+      var sez = el('div', 'as' + (filtro.servizio && filtro.servizio !== sv ? ' giu' : '')), h = el('div', 'as-h');
+      h.appendChild(el('span', 'sg', S.sigla)); h.appendChild(el('span', 'as-n', S.esteso));
+      h.appendChild(el('span', 's ' + (st === 'nonprevisto' ? 'chiuso' : st), st === 'nonprevisto' ? 'NON PREVISTO' : st.toUpperCase()));
+      sez.appendChild(h);
+      luoghi.forEach(function (g) {
+        var b = el('button', 'as-l'); b.type = 'button';
+        b.appendChild(el('span', 't', g.luogo));
+        b.appendChild(el('span', 'z', g.orari + ' · ' + g.turni + (g.turni === 1 ? ' turno' : ' turni') + ' · presenze ›'));
+        b.addEventListener('click', function () {
+          var y = presidi.filter(function (q) { return q.p.piano && q.p.codice === g.luogo; })[0];
+          if (y) apriDettaglio(y);
+        });
+        sez.appendChild(b);
+        var ul = el('ul', 'as-t');
+        operatoriDi({ p: { piano: true, codice: g.luogo } }).forEach(function (o) {
+          var li = el('li'), r = registrazione(o);
+          li.appendChild(el('span', 'o', o.turno));
+          li.appendChild(el('span', 'n', o.vuoto ? 'da assegnare' : o.nome));
+          if (r && r.esito) li.appendChild(el('span', 'e', String(r.esito).toUpperCase()));
+          ul.appendChild(li);
+        });
+        sez.appendChild(ul);
+      });
+      if (conP && !luoghi.length) sez.appendChild(el('p', 'hint', 'Nessun turno in piano per questo giorno.'));
+      var set = el('div', 'chips set');
+      STATI_AREA.forEach(function (c) {
+        var b = el('button', 'chip st ' + (c[0] === 'nonprevisto' ? 'chiuso' : c[0])); b.type = 'button';
+        b.setAttribute('aria-pressed', String(st === c[0]));
+        b.appendChild(document.createTextNode(c[1]));
+        b.addEventListener('click', function () {
+          var k = giornoAree() + '|' + a.codice + '|' + sv, dalPiano = luoghi.length ? 'attivo' : 'nonprevisto';
+          if (c[0] === dalPiano) delete areaStati[k]; else areaStati[k] = c[0];
+          scriviK(K_AS, areaStati); apriArea(a);
+        });
+        set.appendChild(b);
+      });
+      sez.appendChild(set);
+      box.appendChild(sez);
+    });
+    apri('area'); aggiornaAree(); map.panTo(a.ll);
+  }
+
   function etichette() {
     var mostra = map.getZoom() >= 16;
     map.getPane('tooltipPane').style.display = mostra ? '' : 'none';
@@ -214,7 +369,7 @@
     });
     if (conPiano) luoghiDelGiorno().forEach(function (g) {
       var pos = ha(posizioni, g.luogo) ? posizioni[g.luogo] : null;
-      var x = { p: { codice: g.luogo, piano: true, servizio: pos && typeof pos.servizio === 'string' ? pos.servizio : '', tipo: 'Postazione del piano',
+      var x = { p: { codice: g.luogo, piano: true, servizio: servizioLuogo(g.luogo), area: areaDi(g.luogo), tipo: 'Postazione del piano',
                      zona: g.zona, orari: g.orari, addetti: g.turni, stato: 'attivo', note: '', senzaPunto: !!(pos && pos.fisso === false) },
                 ll: (pos && pos.fisso !== false && num(pos.lat) && num(pos.lon)) ? [pos.lat, pos.lon] : null, m: null };
       if (x.ll) {
@@ -293,7 +448,7 @@
     var ul = $('list-ul'); ul.textContent = '';
     var vis = presidi.filter(visibile).sort(function (a, b) {
       var o = CFG.stati.indexOf(statoDi(a)) === 1 ? 0 : 1, q = CFG.stati.indexOf(statoDi(b)) === 1 ? 0 : 1;
-      var pa = (a.p.piano && !a.ll && !a.p.senzaPunto) ? 0 : 1, pb = (b.p.piano && !b.ll && !b.p.senzaPunto) ? 0 : 1;   // prima le postazioni da posare
+      var pa = (a.p.piano && !a.ll && !a.p.senzaPunto && !a.p.area) ? 0 : 1, pb = (b.p.piano && !b.ll && !b.p.senzaPunto && !b.p.area) ? 0 : 1;   // prima le postazioni da posare
       return pa - pb || o - q || String(a.p.codice).localeCompare(String(b.p.codice));
     });
     $('list-t').textContent = (pianoAttivo() ? giornoIt(giornoSel) + ' · ' : '') + (filtro.servizio ? SERVIZIO[filtro.servizio].esteso : 'Tutti i servizi');
@@ -305,7 +460,8 @@
         t.appendChild(el('span', 'z', (x.p.zona ? x.p.zona + ' · ' : '') + (x.p.orari || '') + ' · ' + x.p.addetti + (x.p.addetti === 1 ? ' turno' : ' turni')));
         b.appendChild(t);
         if (x.ll) b.appendChild(el('span', 's ' + statoDi(x), statoDi(x).toUpperCase()));
-        else b.appendChild(el('span', 's ' + (x.p.senzaPunto ? 'chiuso' : 'daposare'), x.p.senzaPunto ? 'SENZA PUNTO' : 'DA POSARE'));
+        else if (x.p.area) b.appendChild(el('span', 's attivo', 'IN ' + (areaPer[x.p.area].tipo === 'padiglione' ? 'PAD. ' + x.p.area : areaPer[x.p.area].nome.toUpperCase())));
+        else b.appendChild(el('span', 's ' + (x.p.senzaPunto ? 'chiuso' : 'daposare'), x.p.senzaPunto ? 'SENZA PUNTO' : 'DA ASSEGNARE'));
       } else {
         b.appendChild(el('span', 'c', x.p.codice));
         t = el('span', 't', x.p.tipo); t.appendChild(el('span', 'z', (x.p.zona || '') + ' · ' + (x.p.orari || '')));
@@ -315,6 +471,7 @@
       b.addEventListener('click', function () { chiudi('list'); apriDettaglio(x); });
       li.appendChild(b); ul.appendChild(li);
     });
+    aggiornaAree();
   }
 
   function apriDettaglio(x) {
@@ -340,6 +497,21 @@
     });
     $('btn-elimina').hidden = !x.p.locale; $('btn-elimina').textContent = 'Elimina questo punto';
     $('d-piano').hidden = !x.p.piano;
+    if (x.p.piano) {
+      var pos0 = ha(posizioni, x.p.codice) ? posizioni[x.p.codice] : {}, sa = $('d-area'), ss = $('d-sv'), pa = areaProposta(x.p.codice), ps = servizioProposto(x.p.codice);
+      sa.textContent = ''; ss.textContent = '';
+      var o0 = el('option', null, 'Proposta dal nome: ' + (pa ? areaPer[pa].nome : 'nessuna')); o0.value = ''; sa.appendChild(o0);
+      [['padiglione', 'Padiglioni'], ['hall', 'Hall'], ['angolo', 'Angoli della hall'], ['garitta', 'Garitte'], ['viale', 'Viali'], ['cancello', 'Cancelli'], ['parcheggio', 'Parcheggi']].forEach(function (t) {
+        var g = document.createElement('optgroup'); g.label = t[1];
+        areeLista.filter(function (a) { return a.tipo === t[0]; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'it', { numeric: true }); })
+          .forEach(function (a) { var o = el('option', null, a.nome); o.value = a.codice; g.appendChild(o); });
+        if (g.childNodes.length) sa.appendChild(g);
+      });
+      sa.value = (typeof pos0.area === 'string' && ha(areaPer, pos0.area)) ? pos0.area : '';
+      var o1 = el('option', null, 'Proposto dal nome: ' + (ps ? SERVIZIO[ps].esteso : 'nessuno')); o1.value = ''; ss.appendChild(o1);
+      CFG.servizi.forEach(function (v) { var o = el('option', null, v.esteso); o.value = v.id; ss.appendChild(o); });
+      ss.value = (typeof pos0.servizio === 'string' && ha(SERVIZIO, pos0.servizio)) ? pos0.servizio : '';
+    }
     $('btn-posa').textContent = x.ll ? 'Sposta sulla mappa' : 'Posa sulla mappa';
     $('btn-nofisso').textContent = x.p.senzaPunto ? 'Ha un punto fisso: posala sulla mappa' : 'Senza punto fisso (servizio mobile)';
     $('btn-nofisso').hidden = !!x.ll;
@@ -350,7 +522,7 @@
   }
 
   // --- Pannelli --------------------------------------------------------------
-  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala', arrivo: null };
+  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala', arrivo: null, area: null };
   function apri(id) {
     Object.keys(PANNELLI).forEach(function (k) { if (k !== id) chiudi(k, true); });
     $(id).hidden = false;
@@ -362,6 +534,7 @@
     if (PANNELLI[id]) $(PANNELLI[id]).setAttribute('aria-expanded', 'false');
     if (id === 'detail') { selezionato = null; aggiorna(); }
     if (id === 'arrivo') arrivo = null;
+    if (id === 'area') { areaSel = null; aggiornaAree(); }
     if (id === 'nuovo') { posando = null; bozza = null; if (segnaposto) { map.removeLayer(segnaposto); segnaposto = null; } }
   }
   function commuta(id) { if ($(id).hidden) apri(id); else chiudi(id); }
@@ -442,8 +615,9 @@
     if (!ha(SERVIZIO, servNuovo)) { toast('Scegli prima a quale servizio appartiene la postazione.'); return; }
     var sv = SERVIZIO[servNuovo];
     if (posando) {                                        // posizione di una postazione del piano
-      var nomeP = posando;
+      var nomeP = posando, areaP = ha(posizioni, nomeP) ? posizioni[nomeP].area : '';
       posizioni[nomeP] = { lat: +bozza.lat.toFixed(6), lon: +bozza.lng.toFixed(6), servizio: sv.id, fisso: true };
+      if (areaP) posizioni[nomeP].area = areaP;
       scriviK(K_POS, posizioni);
       posando = null; chiudi('nuovo');
       caricaPresidi(ultimoFc || { features: [] }); statoUffici();
@@ -472,10 +646,24 @@
     var x = selezionato; if (!x || !x.p.piano) return;
     posando = x.p.codice; modoAggiungi(true);
   });
+  function assegna() {
+    var x = selezionato; if (!x || !x.p.piano) return;
+    var l = x.p.codice, pos = ha(posizioni, l) ? posizioni[l] : {}, a = $('d-area').value, sv = $('d-sv').value;
+    if (ha(areaPer, a)) pos.area = a; else delete pos.area;
+    pos.servizio = ha(SERVIZIO, sv) ? sv : '';
+    if (!num(pos.lat) && pos.fisso !== false && !pos.area && !pos.servizio) delete posizioni[l]; else posizioni[l] = pos;
+    if (!scriviK(K_POS, posizioni)) return;
+    caricaPresidi(ultimoFc || { features: [] }); statoUffici();
+    var y = presidi.filter(function (q) { return q.p.piano && q.p.codice === l; })[0];
+    if (y) apriDettaglio(y);
+  }
+  $('d-area').addEventListener('change', assegna);
+  $('d-sv').addEventListener('change', assegna);
   $('btn-nofisso').addEventListener('click', function () {
     var x = selezionato; if (!x || !x.p.piano) return;
     var nomeP = x.p.codice, pos = ha(posizioni, nomeP) ? posizioni[nomeP] : {};
-    if (pos.fisso === false) delete posizioni[nomeP]; else posizioni[nomeP] = { fisso: false, servizio: pos.servizio || '' };
+    if (pos.fisso === false) { delete pos.fisso; if (!pos.area && !pos.servizio) delete posizioni[nomeP]; else posizioni[nomeP] = pos; }
+    else { posizioni[nomeP] = { fisso: false, servizio: pos.servizio || '' }; if (pos.area) posizioni[nomeP].area = pos.area; }
     scriviK(K_POS, posizioni);
     caricaPresidi(ultimoFc || { features: [] }); statoUffici();
   });
@@ -819,7 +1007,7 @@
   }
   function cambiaGiorno(passo) {
     var i = giorni.indexOf(giornoSel) + passo; if (i < 0 || i >= giorni.length) return;
-    giornoSel = giorni[i]; chiudi('detail');
+    giornoSel = giorni[i]; chiudi('detail'); chiudi('area');
     caricaPresidi(ultimoFc || { features: [] }); barraGiorno();
   }
   $('g-prima').addEventListener('click', function () { cambiaGiorno(-1); });
@@ -845,12 +1033,12 @@
     if (!NOMI) return;
     var on = pianoAttivo(), txt = 'Nessun piano operativo caricato.';
     if (on) {
-      var L = tuttiILuoghi(), posate = 0, mobili = 0;
-      L.forEach(function (l) { var p = ha(posizioni, l) ? posizioni[l] : null; if (p && p.fisso === false) mobili++; else if (p && num(p.lat)) posate++; });
+      var L = tuttiILuoghi(), posate = 0, mobili = 0, inArea = 0;
+      L.forEach(function (l) { var p = ha(posizioni, l) ? posizioni[l] : null; if (p && p.fisso === false) mobili++; else if (p && num(p.lat)) posate++; else if (areaDi(l)) inArea++; });
       var nonLetti = {}; piani.forEach(function (p) { (p.ignorati || []).forEach(function (n) { nonLetti[n] = 1; }); });
       txt = (piani.length === 1 ? '1 piano caricato' : piani.length + ' piani caricati') + ' · ' + piano.turni.length + ' turni · ' + giorni.length + ' giorni (' +
-        giornoIt(giorni[0]) + '–' + giornoIt(giorni[giorni.length - 1]) + ') · ' + L.length + ' postazioni: ' + posate + ' sulla mappa, ' +
-        (L.length - posate - mobili) + ' da posare, ' + mobili + ' senza punto fisso.' +
+        giornoIt(giorni[0]) + '–' + giornoIt(giorni[giorni.length - 1]) + ') · ' + L.length + ' postazioni: ' + inArea + ' in un\'area, ' + posate + ' con punto proprio, ' +
+        (L.length - posate - mobili - inArea) + ' da assegnare, ' + mobili + ' senza punto fisso.' +
         (ignorate.length ? ' Parole ignorate nei nomi: ' + ignorate.join(', ') + '.' : '') +
         (Object.keys(nonLetti).length ? ' Fogli non letti: ' + Object.keys(nonLetti).join(', ') + '.' : '');
     }
@@ -910,9 +1098,9 @@
     else { if (piani.length >= 12) { toast('Troppi piani sul telefono (massimo 12): togline uno dal Menu.', 8000); return; } piani.push(a.piano); }
     if (!scriviK(K_PIANI, piani)) { piani = prima; return; }
     filtro.servizio = ''; dopoCambioPiani(); chiudi('menu');
-    var L = tuttiILuoghi(), mancano = L.filter(function (l) { return !ha(posizioni, l); }).length;
+    var L = tuttiILuoghi(), mancano = L.filter(function (l) { return !ha(posizioni, l) && !areaDi(l); }).length;
     toast((sostituisci && a.uguale >= 0 ? 'Piano aggiornato: ' : 'Piano aggiunto: ') + a.piano.turni.length + ' turni. In tutto ' + L.length + ' postazioni' +
-      (mancano ? ', ' + mancano + ' da posare (aprile da Elenco).' : '.'), 9000);
+      (mancano ? ', ' + mancano + ' da assegnare a un\'area (aprile da Elenco).' : '.'), 9000);
   }
   $('ar-si').addEventListener('click', function () { confermaPiano(true); });
   $('ar-agg').addEventListener('click', function () { confermaPiano(false); });
@@ -938,9 +1126,9 @@
     esaminaPiano(buf.buffer, nome);
   };
   $('btn-pos-esporta').addEventListener('click', function () {
-    consegna('posizioni-postazioni-' + oggi() + '.csv', [['Postazione', 'Servizio', 'Latitudine', 'Longitudine', 'Punto fisso']].concat(
+    consegna('posizioni-postazioni-' + oggi() + '.csv', [['Postazione', 'Servizio', 'Area', 'Latitudine', 'Longitudine', 'Punto fisso']].concat(
       Object.keys(posizioni).sort().map(function (l) { var p = posizioni[l];
-        return [l, p.servizio || '', num(p.lat) ? String(p.lat).replace('.', ',') : '', num(p.lon) ? String(p.lon).replace('.', ',') : '', p.fisso === false ? 'NO' : 'SI']; })));
+        return [l, p.servizio || '', p.area || '', num(p.lat) ? String(p.lat).replace('.', ',') : '', num(p.lon) ? String(p.lon).replace('.', ',') : '', p.fisso === false ? 'NO' : 'SI']; })));
   });
   $('btn-pos-carica').addEventListener('click', function () { $('file-pos').click(); });
   $('file-pos').addEventListener('change', function (e) {
@@ -952,16 +1140,20 @@
       e.target.value = '';
       try {
         var r = righeCsv(decodifica(rd.result)), h = r[0].map(function (v) { return norm(v).toLowerCase(); });
-        var cp = h.indexOf('postazione'), cs = h.indexOf('servizio'), cla = h.indexOf('latitudine'), clo = h.indexOf('longitudine'), cf = h.indexOf('punto fisso');
+        var cp = h.indexOf('postazione'), cs = h.indexOf('servizio'), cla = h.indexOf('latitudine'), clo = h.indexOf('longitudine'), cf = h.indexOf('punto fisso'), ca = h.indexOf('area');
         if (cp < 0 || cla < 0 || clo < 0) throw new Error('Servono le colonne "Postazione", "Latitudine", "Longitudine".');
         var n = 0, lim = L.latLngBounds(CFG.limiti);
         r.slice(1).forEach(function (v) {
           var l = Piano.pulisci(v[cp]); if (!l || l === '__PROTO__') return;
           var sv = cs >= 0 && ha(SERVIZIO, String(v[cs] || '').trim()) ? String(v[cs]).trim() : '';
-          if (cf >= 0 && norm(v[cf]) === 'NO') { posizioni[l] = { fisso: false, servizio: sv }; n++; return; }
+          var ar = ca >= 0 && ha(areaPer, String(v[ca] || '').trim()) ? String(v[ca]).trim() : '', nuova;
           var la = parseFloat(String(v[cla] || '').replace(',', '.')), lo = parseFloat(String(v[clo] || '').replace(',', '.'));
-          if (!num(la) || !num(lo) || !lim.contains([la, lo])) return;
-          posizioni[l] = { lat: +la.toFixed(6), lon: +lo.toFixed(6), servizio: sv, fisso: true }; n++;
+          if (cf >= 0 && norm(v[cf]) === 'NO') nuova = { fisso: false, servizio: sv };
+          else if (num(la) && num(lo) && lim.contains([la, lo])) nuova = { lat: +la.toFixed(6), lon: +lo.toFixed(6), servizio: sv, fisso: true };
+          else if (ar || sv) nuova = { servizio: sv };
+          else return;
+          if (ar) nuova.area = ar;
+          posizioni[l] = nuova; n++;
         });
         scriviK(K_POS, posizioni);
         caricaPresidi(ultimoFc || { features: [] }); statoUffici();
