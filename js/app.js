@@ -3,18 +3,18 @@
   'use strict';
 
   var CFG = {
-    versione: '0.10.0',
+    versione: '0.11.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
     osm: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     orto: { url: 'https://servizigis.regione.emilia-romagna.it/wms/agea2020_rgb', layer: 'Agea2020_RGB' },
-    dati: { padiglioni: 'data/padiglioni.geojson', presidi: 'data/presidi_demo.geojson' },
+    dati: { padiglioni: 'data/padiglioni.geojson', presidi: 'data/presidi_demo.geojson', aree: 'data/aree.geojson' },
     stati: ['attivo', 'scoperto', 'chiuso'],
     // Segnalazioni: elenchi PROVVISORI, da sostituire con i nomi definitivi.
     // Le aree si aggiungono ai padiglioni, che arrivano dai dati della mappa.
-    aree: ['Ingresso Sud', 'Ingresso Est', 'Ingresso Ovest', 'Hall centrale', 'Viale A', 'Viale B', 'Viale C', 'Viale D',
-           'Parcheggio Sud', 'Parcheggio Est', 'Parcheggio Ovest', 'Area esterna', 'Stazione Riminifiera', 'Intero quartiere', 'Altro'],
+    // Le aree vere arrivano da data/aree.geojson; queste voci generiche si aggiungono in coda.
+    aree: ['Intero quartiere', 'Area esterna', 'Altro'],
     casi: ['Accesso non autorizzato', 'Titolo di accesso non valido', 'Comportamento scorretto', 'Danno a strutture o allestimenti',
            'Guasto o impianto non funzionante', 'Ostacolo o pericolo sul percorso', 'Pulizia e decoro', 'Oggetto smarrito o ritrovato',
            'Malore o infortunio', 'Viabilità e parcheggi', 'Altro'],
@@ -78,10 +78,11 @@
   var gPad = L.layerGroup().addTo(map);
   var gPark = L.layerGroup().addTo(map);
   var gIng = L.layerGroup().addTo(map);
+  var gAree = L.layerGroup().addTo(map);
   var gPres = L.layerGroup().addTo(map);
   L.control.layers(
     { 'Mappa': osm, 'Ortofoto (solo online)': orto },
-    { 'Presidi': gPres, 'Padiglioni': gPad, 'Parcheggi': gPark, 'Ingressi': gIng },
+    { 'Presidi': gPres, 'Aree': gAree, 'Padiglioni': gPad, 'Parcheggi': gPark, 'Ingressi': gIng },
     { position: 'topright' }
   ).addTo(map);
 
@@ -123,6 +124,34 @@
           lyr.addTo(gPad);
         }
       } catch (e) { scartati++; console.warn('Elemento della mappa scartato', e); }
+    });
+    etichette();
+    return scartati;
+  }
+  // Aree reali del quartiere: hall, garitte, viali, cancelli, parcheggi (i padiglioni hanno gia' la sagoma)
+  var areeLista = [];
+  var TIPI_AREA = [['padiglione', 'Padiglioni'], ['hall', 'Hall'], ['angolo', 'Angoli della hall'], ['garitta', 'Garitte'],
+                   ['viale', 'Viali'], ['cancello', 'Cancelli'], ['parcheggio', 'Parcheggi']];
+  function disegnaAree(fc) {
+    gAree.clearLayers(); areeLista = [];
+    var scartati = 0;
+    ((fc && fc.features) || []).forEach(function (f) {
+      try {
+        var p = (f && f.properties) || {}, g = f && f.geometry;
+        if (!g || typeof p.codice !== 'string' || typeof p.nome !== 'string') { scartati++; return; }
+        if (g.type === 'LineString') {
+          var pts = g.coordinates.filter(function (c) { return num(c[0]) && num(c[1]); }).map(function (c) { return [c[1], c[0]]; });
+          if (pts.length > 1) L.polyline(pts, { color: '#0074A8', weight: 2, dashArray: '2 6', interactive: false }).addTo(gAree);
+          return;
+        }
+        if (g.type !== 'Point' || !num(g.coordinates[0]) || !num(g.coordinates[1])) { scartati++; return; }
+        areeLista.push({ codice: p.codice, tipo: String(p.tipo || ''), nome: p.nome, ll: [g.coordinates[1], g.coordinates[0]],
+                         servizi: Array.isArray(p.servizi) ? p.servizi.filter(function (v) { return ha(SERVIZIO, v); }) : [] });
+        if (p.tipo === 'padiglione' || p.tipo === 'parcheggio') return;        // gia' etichettati dalla loro sagoma
+        L.marker([g.coordinates[1], g.coordinates[0]], { icon: L.divIcon({ className: '', iconSize: [10, 10], iconAnchor: [5, 5], html: '<div class="ar ' + (p.tipo === 'hall' ? 'h' : '') + '"></div>' }), interactive: false, keyboard: false })
+          .bindTooltip(etichetta(p.tipo === 'angolo' ? p.codice : p.nome), { permanent: true, direction: p.tipo === 'hall' ? 'center' : 'right', offset: p.tipo === 'hall' ? [0, 0] : [6, 0], className: 'lbl ' + (p.tipo === 'hall' ? 'hl' : 'p') })
+          .addTo(gAree);
+      } catch (e) { scartati++; console.warn('Area scartata', e); }
     });
     etichette();
     return scartati;
@@ -509,8 +538,8 @@
       return (APK ? daApk(url) : locale(url)).then(function (d) { esiti.scartati += usa(d) || 0; esiti.ok++; })
         .catch(function (e) { console.error('Dati non caricati:', url, e); });
     }
-    return Promise.all([uno(CFG.dati.padiglioni, disegnaPadiglioni), uno(CFG.dati.presidi, caricaPresidi)]).then(function () {
-      if (esiti.ok < 2) toast(esiti.ok ? 'Una parte dei dati non è stata caricata.' : 'Dati non disponibili: file mancante o non leggibile.', 7000);
+    return Promise.all([uno(CFG.dati.padiglioni, disegnaPadiglioni), uno(CFG.dati.aree, disegnaAree), uno(CFG.dati.presidi, caricaPresidi)]).then(function () {
+      if (esiti.ok < 3) toast(esiti.ok ? 'Una parte dei dati non è stata caricata.' : 'Dati non disponibili: file mancante o non leggibile.', 7000);
       else if (esiti.scartati) toast(esiti.scartati + ' elementi dei dati non validi sono stati ignorati.', 6000);
       else if (avvisa) toast(esiti.cache ? 'Rete non disponibile: mostro gli ultimi dati salvati.' : 'Dati aggiornati.');
     });
@@ -989,8 +1018,11 @@
       });
       box.appendChild(b);
     });
-    var pad = padNomi.slice().sort(function (a, b) { return a.localeCompare(b, 'it', { numeric: true }); }).map(function (n) { return 'Padiglione ' + n; });
-    opzioni($('s-area'), [['Padiglioni', pad], ['Altre aree', CFG.aree]]);
+    var gruppi = TIPI_AREA.map(function (t) {
+      return [t[1], areeLista.filter(function (a) { return a.tipo === t[0]; }).map(function (a) { return a.nome; })];
+    });
+    if (!areeLista.length) gruppi = [['Padiglioni', padNomi.slice().sort(function (a, b) { return a.localeCompare(b, 'it', { numeric: true }); }).map(function (n) { return 'Padiglione ' + n; })]];
+    opzioni($('s-area'), gruppi.concat([['Altro', CFG.aree]]));
     opzioni($('s-caso'), [['Casistica', CFG.casi]]);
     $('s-desc').value = ''; $('s-msg').textContent = ''; $('s-foto').value = '';
     mostraFoto();

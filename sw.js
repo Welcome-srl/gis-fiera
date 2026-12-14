@@ -5,7 +5,7 @@
    - tasselli OSM: solo quelli gia' visti (nessun download anticipato), con tetto al numero
    Cambiare VERSIONE a ogni rilascio del codice. */
 'use strict';
-const VERSIONE = 'v0.10.0';
+const VERSIONE = 'v0.11.0';
 const C_APP = 'gisfiera-app-' + VERSIONE;
 const C_DATI = 'gisfiera-dati';
 const C_TILE = 'gisfiera-tasselli';
@@ -23,7 +23,7 @@ const GUSCIO = [
   'fonts/lato-latin-400-normal.woff2', 'fonts/lato-latin-700-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'
 ];
-const DATI = ['data/padiglioni.geojson', 'data/presidi_demo.geojson'];
+const DATI = ['data/padiglioni.geojson', 'data/presidi_demo.geojson', 'data/aree.geojson'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {

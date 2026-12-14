@@ -229,3 +229,8 @@ body.con-piano{--demo:48px}
 .campo textarea{width:100%;margin:8px 0 0;padding:8px;font:inherit;color:var(--ink);background:#fff;border:0;border-bottom:1px solid var(--filo);border-radius:0;resize:vertical}
 .campo textarea:focus,.campo select:focus{border-bottom-color:var(--az)}
 #segn .sheet-h,#nuovo .sheet-h{position:sticky;top:0;background:var(--bianco);z-index:2}
+
+/* Aree reali: segno piccolo e neutro, il colore resta ai presidi */
+.ar{width:10px;height:10px;background:var(--bianco);border:2px solid var(--az7)}
+.ar.h{display:none}
+.lbl.hl{font:700 11px/1 var(--tit);letter-spacing:.14em;text-transform:uppercase;color:var(--az7)}

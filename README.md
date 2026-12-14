@@ -14,6 +14,7 @@ App web installabile su Android (PWA), utilizzabile anche senza rete.
 | `sw.js`, `manifest.json`, `icons/` | Funzionamento offline e installazione |
 | `vendor/leaflet/` | Leaflet 1.9.4, copiato in locale |
 | `data/padiglioni.geojson` | Sagoma del quartiere, 30 padiglioni (A, B, C, D), parcheggi, ingressi pubblici |
+| `data/aree.geojson` | Aree reali del quartiere: 30 padiglioni, 3 hall, 4 angoli della hall, 6 garitte, 4 viali, 3 cancelli, 14 parcheggi |
 | `data/presidi_demo.geojson` | 29 presidi **fittizi**, divisi in sei servizi |
 | `data/operatori_demo.csv` | Elenco operatori di prova, con nomi fittizi |
 | `tools/build_data.py` | Rigenera i due file di dati |
@@ -87,6 +88,27 @@ queste postazioni (non usarlo nell'elenco ufficiale) e un numero eliminato non v
 postazioni aggiunte* crea un CSV con le coordinate, da inviare agli uffici per inserirle nell'elenco
 ufficiale (`data/presidi_demo.geojson`).
 
+## Aree reali del quartiere
+
+`data/aree.geojson` è l'elenco fisso delle aree a cui si agganciano servizi, turni e segnalazioni.
+Lo genera `tools/build_data.py`.
+
+| Tipo | Aree | Servizi previsti |
+|---|---|---|
+| Padiglioni | A1–A7, B1–B8, C1–C7, D1–D8 | controlli, accoglienza, struttura |
+| Hall | Sud, Est, Ovest | tutti tranne parcheggio |
+| Angoli della hall | A0, B0, C0, D0 (non sono garitte) | controlli |
+| Garitte | A1, B1, A7, B7, C7, D7 (nel piano: "CANCELLI A1…") | controlli |
+| Viali | A, B, C, D (fascia esterna ai padiglioni) | controlli |
+| Cancelli | Sud, Ovest, Est | controlli |
+| Parcheggi | OVEST 1–5, SUD 1–4, EST 1-2, EST 3, EST 4, FFS, STAMPA | parcheggio |
+
+I nomi dei parcheggi sono quelli della mappa ufficiale del quartiere (in OpenStreetMap OVEST 1 e
+OVEST 2 sono scambiati). EST 5 è fuori dall'area della mappa. Le posizioni vengono dalla sagoma open
+e da OpenStreetMap; quelle marcate `verifica` (angoli della hall, Cancello Sud, SUD 4, FFS, STAMPA,
+EST 1-2) sono stimate e vanno confermate sul posto. La planimetria del quartiere, di proprietà IEG, è
+servita solo come riferimento per nomi e collocazione: non è nel repository.
+
 ## Segnalazioni con foto
 
 Il pulsante **Segnala** apre un modulo: si scatta la foto, si sceglie il tipo di servizio (gli stessi
@@ -97,8 +119,8 @@ sceglie e l'invio si conferma dentro WhatsApp.
 - La foto viene ridotta a 1600 px e passa dall'app a WhatsApp sul telefono: non viene caricata su
   nessun server e non resta salvata nell'app dopo l'invio.
 - Nell'app installata la foto si scatta con la fotocamera del telefono e non finisce in galleria.
-- Gli elenchi delle **aree** e delle **casistiche** sono provvisori: stanno in `CFG.aree` e
-  `CFG.casi` dentro `js/app.js`. I padiglioni arrivano dai dati della mappa.
+- Le **aree** arrivano da `data/aree.geojson`. L'elenco delle **casistiche** è provvisorio: sta in
+  `CFG.casi` dentro `js/app.js`.
 - Sul sito l'invio con foto usa la condivisione del sistema, se il browser la offre; altrimenti parte
   solo il testo.
 

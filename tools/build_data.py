@@ -29,19 +29,21 @@ INNERS = [
     [[12.526155,44.07304],[12.52616,44.072927],[12.526611,44.072938],[12.526606,44.073051],[12.526155,44.07304]],
 ]
 
+# Nomi dei parcheggi secondo la mappa ufficiale del quartiere (OVEST 1-5, SUD 1-4, EST 1-5).
+# Le forme vengono da OpenStreetMap; SUD 4, EST 5, FFS e STAMPA non hanno ancora una forma.
 PARCHEGGI = {
- "P3 OVEST":[[12.515966,44.071937],[12.515783,44.070853],[12.518202,44.070814],[12.518191,44.071014],[12.519463,44.071045],[12.519586,44.071049],[12.519591,44.070833],[12.520482,44.070829],[12.520435,44.071357],[12.519554,44.071478],[12.519513,44.072074],[12.518874,44.072061],[12.518888,44.071594],[12.518188,44.071727],[12.517446,44.071862],[12.5171,44.071968],[12.515966,44.071937]],
- "P2 SUD":[[12.525068,44.070549],[12.526189,44.070566],[12.526334,44.06896],[12.526112,44.06896],[12.525463,44.06896],[12.525448,44.069021],[12.52544,44.069056],[12.525382,44.069122],[12.525306,44.06916],[12.525219,44.069173],[12.525092,44.069181],[12.52501,44.069185],[12.524947,44.069214],[12.524888,44.069277],[12.52483,44.069331],[12.524934,44.070001],[12.525068,44.070549]],
- "P1 SUD":[[12.526891,44.070578],[12.52717,44.070582],[12.527172,44.070558],[12.527176,44.07052],[12.530502,44.070516],[12.530247,44.069861],[12.530613,44.069777],[12.530642,44.069744],[12.530809,44.069545],[12.53095,44.069378],[12.530979,44.069266],[12.530757,44.068725],[12.530096,44.068862],[12.530284,44.06939],[12.529754,44.069505],[12.529554,44.069044],[12.528724,44.069196],[12.528854,44.069594],[12.526932,44.069569],[12.526891,44.070578]],
- "P3 EST":[[12.532818,44.072699],[12.532575,44.073759],[12.533875,44.073786],[12.534115,44.07273],[12.53345,44.072703],[12.532818,44.072699]],
- "P4 EST":[[12.532439,44.071459],[12.532805,44.071469],[12.532918,44.072092],[12.533228,44.072026],[12.533362,44.072007],[12.533227,44.071533],[12.534818,44.071297],[12.534863,44.071447],[12.535797,44.071285],[12.535904,44.071621],[12.536925,44.071604],[12.536945,44.071692],[12.536978,44.071765],[12.537031,44.071813],[12.537015,44.07234],[12.536986,44.072372],[12.536953,44.07241],[12.536912,44.072434],[12.536855,44.072458],[12.536781,44.072487],[12.536736,44.072525],[12.536695,44.072558],[12.536666,44.072605],[12.536605,44.072634],[12.536527,44.072664],[12.536449,44.07267],[12.532796,44.072552],[12.532719,44.07254],[12.532673,44.072496],[12.532637,44.072475],[12.5326,44.072455],[12.532439,44.071459]],
- "P5 OVEST":[[12.516358,44.073329],[12.517123,44.073873],[12.517228,44.072182],[12.516462,44.072158],[12.516358,44.073329]],
- "P4 OVEST":[[12.516029,44.077916],[12.516728,44.077341],[12.516615,44.077199],[12.517867,44.074626],[12.517522,44.074492],[12.516609,44.074136],[12.51626,44.075428],[12.515098,44.0757],[12.514123,44.076129],[12.515002,44.077093],[12.516029,44.077916]],
- "P2 EST":[[12.531849,44.072433],[12.532204,44.072445],[12.532261,44.071576],[12.531905,44.071564],[12.531902,44.071617],[12.531754,44.071612],[12.531725,44.072059],[12.531873,44.072064],[12.531849,44.072433]],
- "P1 EST":[[12.531831,44.072699],[12.532187,44.072711],[12.53213,44.073576],[12.531775,44.073564],[12.531778,44.073509],[12.531635,44.073504],[12.531664,44.073053],[12.531808,44.073058],[12.531831,44.072699]],
- "P1 OVEST":[[12.520655,44.072056],[12.52101,44.072068],[12.521033,44.071728],[12.521186,44.071733],[12.521217,44.07125],[12.521064,44.071245],[12.521067,44.071213],[12.520909,44.071208],[12.5209,44.071321],[12.520706,44.071315],[12.520655,44.072056]],
- "P2 OVEST":[[12.520936,44.073203],[12.520581,44.073191],[12.520638,44.072323],[12.520993,44.072335],[12.520971,44.072673],[12.521127,44.072678],[12.521096,44.07316],[12.52094,44.073154],[12.520936,44.073203]],
- "P3 SUD":[[12.522474,44.070004],[12.524934,44.070001],[12.525068,44.070549],[12.523025,44.070533],[12.523013,44.070383],[12.522554,44.070386],[12.522474,44.070004]],
+ "OVEST 3":[[12.515966,44.071937],[12.515783,44.070853],[12.518202,44.070814],[12.518191,44.071014],[12.519463,44.071045],[12.519586,44.071049],[12.519591,44.070833],[12.520482,44.070829],[12.520435,44.071357],[12.519554,44.071478],[12.519513,44.072074],[12.518874,44.072061],[12.518888,44.071594],[12.518188,44.071727],[12.517446,44.071862],[12.5171,44.071968],[12.515966,44.071937]],
+ "SUD 2":[[12.525068,44.070549],[12.526189,44.070566],[12.526334,44.06896],[12.526112,44.06896],[12.525463,44.06896],[12.525448,44.069021],[12.52544,44.069056],[12.525382,44.069122],[12.525306,44.06916],[12.525219,44.069173],[12.525092,44.069181],[12.52501,44.069185],[12.524947,44.069214],[12.524888,44.069277],[12.52483,44.069331],[12.524934,44.070001],[12.525068,44.070549]],
+ "SUD 1":[[12.526891,44.070578],[12.52717,44.070582],[12.527172,44.070558],[12.527176,44.07052],[12.530502,44.070516],[12.530247,44.069861],[12.530613,44.069777],[12.530642,44.069744],[12.530809,44.069545],[12.53095,44.069378],[12.530979,44.069266],[12.530757,44.068725],[12.530096,44.068862],[12.530284,44.06939],[12.529754,44.069505],[12.529554,44.069044],[12.528724,44.069196],[12.528854,44.069594],[12.526932,44.069569],[12.526891,44.070578]],
+ "EST 3":[[12.532818,44.072699],[12.532575,44.073759],[12.533875,44.073786],[12.534115,44.07273],[12.53345,44.072703],[12.532818,44.072699]],
+ "EST 4":[[12.532439,44.071459],[12.532805,44.071469],[12.532918,44.072092],[12.533228,44.072026],[12.533362,44.072007],[12.533227,44.071533],[12.534818,44.071297],[12.534863,44.071447],[12.535797,44.071285],[12.535904,44.071621],[12.536925,44.071604],[12.536945,44.071692],[12.536978,44.071765],[12.537031,44.071813],[12.537015,44.07234],[12.536986,44.072372],[12.536953,44.07241],[12.536912,44.072434],[12.536855,44.072458],[12.536781,44.072487],[12.536736,44.072525],[12.536695,44.072558],[12.536666,44.072605],[12.536605,44.072634],[12.536527,44.072664],[12.536449,44.07267],[12.532796,44.072552],[12.532719,44.07254],[12.532673,44.072496],[12.532637,44.072475],[12.5326,44.072455],[12.532439,44.071459]],
+ "OVEST 5":[[12.516358,44.073329],[12.517123,44.073873],[12.517228,44.072182],[12.516462,44.072158],[12.516358,44.073329]],
+ "OVEST 4":[[12.516029,44.077916],[12.516728,44.077341],[12.516615,44.077199],[12.517867,44.074626],[12.517522,44.074492],[12.516609,44.074136],[12.51626,44.075428],[12.515098,44.0757],[12.514123,44.076129],[12.515002,44.077093],[12.516029,44.077916]],
+ "EST 2":[[12.531849,44.072433],[12.532204,44.072445],[12.532261,44.071576],[12.531905,44.071564],[12.531902,44.071617],[12.531754,44.071612],[12.531725,44.072059],[12.531873,44.072064],[12.531849,44.072433]],
+ "EST 1":[[12.531831,44.072699],[12.532187,44.072711],[12.53213,44.073576],[12.531775,44.073564],[12.531778,44.073509],[12.531635,44.073504],[12.531664,44.073053],[12.531808,44.073058],[12.531831,44.072699]],
+ "OVEST 2":[[12.520655,44.072056],[12.52101,44.072068],[12.521033,44.071728],[12.521186,44.071733],[12.521217,44.07125],[12.521064,44.071245],[12.521067,44.071213],[12.520909,44.071208],[12.5209,44.071321],[12.520706,44.071315],[12.520655,44.072056]],
+ "OVEST 1":[[12.520936,44.073203],[12.520581,44.073191],[12.520638,44.072323],[12.520993,44.072335],[12.520971,44.072673],[12.521127,44.072678],[12.521096,44.07316],[12.52094,44.073154],[12.520936,44.073203]],
+ "SUD 3":[[12.522474,44.070004],[12.524934,44.070001],[12.525068,44.070549],[12.523025,44.070533],[12.523013,44.070383],[12.522554,44.070386],[12.522474,44.070004]],
 }
 
 # Ingressi pubblici presenti in OSM (nome, lon, lat)
@@ -123,24 +125,77 @@ def main():
                 feats.append(feat("Polygon", [ring], id=nome, tipo="padiglione", etichetta=nome, nome=f"Padiglione {nome}",
                                   lato="nord" if alto else "sud", settore="ovest" if verso_ovest else "est",
                                   sagoma="stimata", fonte="forma stimata tra due ali; nome indicato da Welcome"))
-    # B8 e D8: tensostrutture oltre B7 e D7, alla stessa distanza che separa gli altri padiglioni.
-    # Non sono nella sagoma open: rettangoli STIMATI, ottenuti spostando l'ala 7 di un passo verso est.
-    for lettera, alto in (("D", True), ("B", False)):
-        c7, c5 = centro(NOMI[lettera + "7"]), centro(NOMI[lettera + "5"])
-        dx, dy = (c7[0] - c5[0]) / 2 + (c7[0] - c5[0]) / 2, (c7[1] - c5[1])     # un passo intero ala + intervallo
-        ring = [[round(q[0] + dx, 6), round(q[1] + dy, 6)] for q in NOMI[lettera + "7"]]
-        nome = lettera + "8"
+    # B8 e D8: tensostrutture oltre la Hall Est, strette e allungate in senso nord-sud (dalla planimetria
+    # del quartiere). Occupano le aree EST 1 (D8, a nord) ed EST 2 (B8, a sud): rettangoli STIMATI.
+    for nome, area, alto in (("D8", "EST 1", True), ("B8", "EST 2", False)):
+        xs = [q[0] for q in PARCHEGGI[area]]; ys = [q[1] for q in PARCHEGGI[area]]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        ring = [[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]
         NOMI[nome] = ring
         feats.append(feat("Polygon", [ring], id=nome, tipo="padiglione", etichetta=nome, nome=f"Padiglione {nome}",
                           lato="nord" if alto else "sud", settore="est", sagoma="stimata", struttura="tensostruttura",
-                          fonte="rettangolo stimato (tensostruttura); posizione indicata da Welcome"))
+                          fonte="rettangolo stimato (tensostruttura) sull'area " + area + "; planimetria del quartiere come riferimento"))
 
     for nome, ring in PARCHEGGI.items():
+        if nome in ("EST 1", "EST 2"):      # occupate da D8 e B8: restano come nome di area, non come sagoma
+            continue
         feats.append(feat("Polygon", [ring], id=nome.replace(" ", "_"), tipo="parcheggio",
                           etichetta=nome, nome=nome, fonte="OSM"))
     for nome, lon, lat in INGRESSI:
         feats.append(feat("Point", [lon, lat], id=nome.replace(" ", "_"), tipo="ingresso",
                           etichetta=nome, nome=nome, fonte="OSM"))
+    # ------------------------------------------------------------------ AREE REALI
+    # Elenco fisso delle aree del quartiere a cui si agganciano servizi, turni e segnalazioni.
+    # Posizioni ricavate dalla sagoma open; la planimetria del quartiere e' servita solo come
+    # riferimento per nomi e collocazione. "verifica" = posizione da confermare sul posto.
+    def punto(xy): return [round(xy[0], 6), round(xy[1], 6)]
+    def testa_ala(nome):       # lato corto esterno del padiglione (dove stanno garitta e viale)
+        ring = NOMI[nome]; alto = nome[0] in "CD"
+        ys = sorted(ring[:-1], key=lambda q: q[1], reverse=alto)[:2]
+        return [(ys[0][0] + ys[1][0]) / 2, (ys[0][1] + ys[1][1]) / 2]
+    aree = []
+    def area(codice, tipo, nome, xy, servizi, **altro):
+        aree.append(feat("Point", punto(xy), codice=codice, tipo=tipo, nome=nome, servizi=servizi, **altro))
+    S_PAD = ["controlli", "accoglienza", "struttura"]
+    S_HALL = ["controlli", "accoglienza", "biglietteria", "guardaroba", "struttura"]
+    S_CTRL = ["controlli"]
+    for nome in sorted(NOMI, key=lambda n: (n[0], int(n[1:]))):
+        area(nome, "padiglione", f"Padiglione {nome}", centro(NOMI[nome]), S_PAD)
+    area("HALL-SUD", "hall", "Hall Sud", [12.526400, 44.072050], S_HALL)
+    area("HALL-EST", "hall", "Hall Est", [12.531370, 44.072530], S_HALL)
+    area("HALL-OVEST", "hall", "Hall Ovest", [12.521460, 44.072200], S_HALL)
+    # A0, B0, C0, D0: angoli interni della hall centrale (non sono garitte)
+    for cod, xy in (("A0", [12.526010, 44.071760]), ("B0", [12.526790, 44.071785]), ("C0", [12.525990, 44.073300]), ("D0", [12.526730, 44.073325])):
+        area(cod, "angolo", f"Angolo {cod} della hall", xy, S_CTRL, verifica=True)
+    # Garitte: nel piano operativo sono i "CANCELLI A1, B1, A7, B7, C7, D7"
+    for cod in ("A1", "B1", "A7", "B7", "C7", "D7"):
+        t = testa_ala(cod); fuori = 0.00012 if cod[0] in "CD" else -0.00012
+        area("GAR-" + cod, "garitta", f"Garitta {cod}", [t[0], t[1] + fuori], S_CTRL, nel_piano=f"CANCELLO {cod}")
+    # Viali: la fascia esterna ai padiglioni di ciascuna lettera
+    viali = []
+    for lettera in "ABCD":
+        fuori = 0.00030 if lettera in "CD" else -0.00030
+        estremi = [testa_ala(lettera + "1"), testa_ala(lettera + ("8" if lettera in "BD" else "7"))]
+        if lettera in "BD": estremi[1] = testa_ala(lettera + "7")
+        linea = [punto([q[0], q[1] + fuori]) for q in estremi]
+        viali.append(feat("LineString", linea, codice="VIALE-" + lettera, tipo="viale", nome=f"Viale {lettera}"))
+        area("VIALE-" + lettera, "viale", f"Viale {lettera}", [(linea[0][0] + linea[1][0]) / 2, (linea[0][1] + linea[1][1]) / 2], S_CTRL)
+    area("CANC-SUD", "cancello", "Cancello Sud", [12.526480, 44.071320], S_CTRL, verifica=True)
+    area("CANC-OVEST", "cancello", "Cancello Ovest", [12.5204995, 44.0721852], S_CTRL, fonte="OSM")
+    area("CANC-EST", "cancello", "Cancello Est", [12.5323352, 44.0725801], S_CTRL, fonte="OSM")
+    for nome, ring in PARCHEGGI.items():
+        if nome in ("EST 1", "EST 2"): continue
+        area("PARK-" + nome.replace(" ", ""), "parcheggio", f"Parcheggio {nome}", centro(ring), ["parcheggio"])
+    area("PARK-EST1-2", "parcheggio", "Parcheggio EST 1-2", [12.532030, 44.072570], ["parcheggio"], verifica=True)
+    area("PARK-SUD4", "parcheggio", "Parcheggio SUD 4", [12.528200, 44.067300], ["parcheggio"], verifica=True)
+    area("PARK-FFS", "parcheggio", "Parcheggio FFS", [12.525700, 44.070900], ["parcheggio"], verifica=True)
+    area("PARK-STAMPA", "parcheggio", "Parcheggio STAMPA", [12.527050, 44.070900], ["parcheggio"], verifica=True)
+    assert len({a["properties"]["codice"] for a in aree}) == len(aree), "codici area duplicati"
+    with open(os.path.join(OUT, "aree.geojson"), "w", encoding="utf-8") as f:
+        json.dump({"type": "FeatureCollection", "name": "aree", "versione": "2026-12-14",
+                   "nota": "Aree reali del quartiere. EST 5 e' fuori dall'area della mappa e non e' inclusa.",
+                   "features": aree + viali}, f, ensure_ascii=False, indent=1)
+
     fc = {"type": "FeatureCollection", "name": "padiglioni",
           "attribuzione": "© OpenStreetMap contributors (ODbL); sagoma da Regione Emilia-Romagna – DBTR (CC BY 4.0)",
           "estratto": "2026-12-11", "features": feats}
@@ -168,10 +223,10 @@ def main():
         ("C-A3", "controlli", "Postazione steward", "Padiglione A3", testa("A3"), "09:00–18:00", 1, "attivo", "Uscita di sicurezza presidiata"),
         ("C-B5", "controlli", "Postazione steward", "Padiglione B5", testa("B5"), "09:00–18:00", 1, "scoperto", "Uscita di sicurezza presidiata"),
         # Area parcheggio
-        ("P-1S", "parcheggio", "Presidio parcheggio", "P1 SUD", [12.5288, 44.07005], "07:30–19:30", 2, "attivo", "Viabilità e indirizzamento"),
-        ("P-2S", "parcheggio", "Presidio parcheggio", "P2 SUD", [12.52562, 44.06985], "07:30–19:30", 1, "attivo", "Viabilità e indirizzamento"),
-        ("P-3E", "parcheggio", "Presidio parcheggio", "P3 EST", [12.53335, 44.07322], "07:30–19:30", 1, "scoperto", "Cassa automatica e assistenza"),
-        ("P-3O", "parcheggio", "Presidio parcheggio", "P3 OVEST", [12.5180, 44.07130], "07:30–19:30", 1, "chiuso", "Aperto solo nei giorni di punta"),
+        ("P-1S", "parcheggio", "Presidio parcheggio", "SUD 1", [12.5288, 44.07005], "07:30–19:30", 2, "attivo", "Viabilità e indirizzamento"),
+        ("P-2S", "parcheggio", "Presidio parcheggio", "SUD 2", [12.52562, 44.06985], "07:30–19:30", 1, "attivo", "Viabilità e indirizzamento"),
+        ("P-3E", "parcheggio", "Presidio parcheggio", "EST 3", [12.53335, 44.07322], "07:30–19:30", 1, "scoperto", "Cassa automatica e assistenza"),
+        ("P-3O", "parcheggio", "Presidio parcheggio", "OVEST 3", [12.5180, 44.07130], "07:30–19:30", 1, "chiuso", "Aperto solo nei giorni di punta"),
         # Area accoglienza
         ("A-C01", "accoglienza", "Postazione hostess", "Hall centrale", [12.526385, 44.07232], "08:30–18:30", 2, "attivo", "Accoglienza e informazioni"),
         ("A-C02", "accoglienza", "Postazione hostess", "Hall centrale", [12.526385, 44.07275], "08:30–18:30", 2, "scoperto", "Accredito espositori"),
@@ -208,7 +263,7 @@ def main():
             righe.append(f"{c};Fittizio-{n:02d};Addetto;{o}")
     with open(os.path.join(OUT, "operatori_demo.csv"), "w", encoding="utf-8", newline="") as f:
         f.write("\r\n".join(righe) + "\r\n")
-    print(f"padiglioni: {len(feats)} elementi · presidi demo: {len(pf)} · operatori di prova: {n}")
+    print(f"padiglioni: {len(feats)} elementi · presidi demo: {len(pf)} · operatori di prova: {n} · aree: {len(aree)}")
 
 if __name__ == "__main__":
     main()

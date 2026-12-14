@@ -1,0 +1,1333 @@
+{
+ "type": "FeatureCollection",
+ "name": "aree",
+ "versione": "2026-12-14",
+ "nota": "Aree reali del quartiere. EST 5 e' fuori dall'area della mappa e non e' inclusa.",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A1",
+    "tipo": "padiglione",
+    "nome": "Padiglione A1",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.525348,
+     44.071586
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A2",
+    "tipo": "padiglione",
+    "nome": "Padiglione A2",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.524822,
+     44.07157
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A3",
+    "tipo": "padiglione",
+    "nome": "Padiglione A3",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5243,
+     44.071555
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A4",
+    "tipo": "padiglione",
+    "nome": "Padiglione A4",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523774,
+     44.071537
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A5",
+    "tipo": "padiglione",
+    "nome": "Padiglione A5",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523249,
+     44.07152
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A6",
+    "tipo": "padiglione",
+    "nome": "Padiglione A6",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522689,
+     44.071503
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A7",
+    "tipo": "padiglione",
+    "nome": "Padiglione A7",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522129,
+     44.071486
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B1",
+    "tipo": "padiglione",
+    "nome": "Padiglione B1",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5276,
+     44.07167
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B2",
+    "tipo": "padiglione",
+    "nome": "Padiglione B2",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.528121,
+     44.071685
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B3",
+    "tipo": "padiglione",
+    "nome": "Padiglione B3",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52865,
+     44.0717
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B4",
+    "tipo": "padiglione",
+    "nome": "Padiglione B4",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529174,
+     44.071717
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B5",
+    "tipo": "padiglione",
+    "nome": "Padiglione B5",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529698,
+     44.071734
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B6",
+    "tipo": "padiglione",
+    "nome": "Padiglione B6",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530265,
+     44.071754
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B7",
+    "tipo": "padiglione",
+    "nome": "Padiglione B7",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530821,
+     44.071774
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B8",
+    "tipo": "padiglione",
+    "nome": "Padiglione B8",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.531993,
+     44.072005
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C1",
+    "tipo": "padiglione",
+    "nome": "Padiglione C1",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.525258,
+     44.073058
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C2",
+    "tipo": "padiglione",
+    "nome": "Padiglione C2",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.524731,
+     44.073041
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C3",
+    "tipo": "padiglione",
+    "nome": "Padiglione C3",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.524199,
+     44.073025
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C4",
+    "tipo": "padiglione",
+    "nome": "Padiglione C4",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523677,
+     44.073009
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C5",
+    "tipo": "padiglione",
+    "nome": "Padiglione C5",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523153,
+     44.072993
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C6",
+    "tipo": "padiglione",
+    "nome": "Padiglione C6",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522589,
+     44.072974
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C7",
+    "tipo": "padiglione",
+    "nome": "Padiglione C7",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522023,
+     44.072954
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D1",
+    "tipo": "padiglione",
+    "nome": "Padiglione D1",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.527502,
+     44.073137
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D2",
+    "tipo": "padiglione",
+    "nome": "Padiglione D2",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.528024,
+     44.073156
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D3",
+    "tipo": "padiglione",
+    "nome": "Padiglione D3",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52855,
+     44.073176
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D4",
+    "tipo": "padiglione",
+    "nome": "Padiglione D4",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529077,
+     44.073192
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D5",
+    "tipo": "padiglione",
+    "nome": "Padiglione D5",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529602,
+     44.073207
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D6",
+    "tipo": "padiglione",
+    "nome": "Padiglione D6",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530164,
+     44.073224
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D7",
+    "tipo": "padiglione",
+    "nome": "Padiglione D7",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530727,
+     44.073241
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D8",
+    "tipo": "padiglione",
+    "nome": "Padiglione D8",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.531911,
+     44.073138
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "HALL-SUD",
+    "tipo": "hall",
+    "nome": "Hall Sud",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "biglietteria",
+     "guardaroba",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5264,
+     44.07205
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "HALL-EST",
+    "tipo": "hall",
+    "nome": "Hall Est",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "biglietteria",
+     "guardaroba",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.53137,
+     44.07253
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "HALL-OVEST",
+    "tipo": "hall",
+    "nome": "Hall Ovest",
+    "servizi": [
+     "controlli",
+     "accoglienza",
+     "biglietteria",
+     "guardaroba",
+     "struttura"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52146,
+     44.0722
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "A0",
+    "tipo": "angolo",
+    "nome": "Angolo A0 della hall",
+    "servizi": [
+     "controlli"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52601,
+     44.07176
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "B0",
+    "tipo": "angolo",
+    "nome": "Angolo B0 della hall",
+    "servizi": [
+     "controlli"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52679,
+     44.071785
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "C0",
+    "tipo": "angolo",
+    "nome": "Angolo C0 della hall",
+    "servizi": [
+     "controlli"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52599,
+     44.0733
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "D0",
+    "tipo": "angolo",
+    "nome": "Angolo D0 della hall",
+    "servizi": [
+     "controlli"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52673,
+     44.073325
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "GAR-A1",
+    "tipo": "garitta",
+    "nome": "Garitta A1",
+    "servizi": [
+     "controlli"
+    ],
+    "nel_piano": "CANCELLO A1"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.525365,
+     44.071185
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "GAR-B1",
+    "tipo": "garitta",
+    "nome": "Garitta B1",
+    "servizi": [
+     "controlli"
+    ],
+    "nel_piano": "CANCELLO B1"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.527615,
+     44.071273
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "GAR-A7",
+    "tipo": "garitta",
+    "nome": "Garitta A7",
+    "servizi": [
+     "controlli"
+    ],
+    "nel_piano": "CANCELLO A7"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522145,
+     44.071087
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "GAR-B7",
+    "tipo": "garitta",
+    "nome": "Garitta B7",
+    "servizi": [
+     "controlli"
+    ],
+    "nel_piano": "CANCELLO B7"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530836,
+     44.071377
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "GAR-C7",
+    "tipo": "garitta",
+    "nome": "Garitta C7",
+    "servizi": [
+     "controlli"
+    ],
+    "nel_piano": "CANCELLO C7"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522008,
+     44.073341
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "GAR-D7",
+    "tipo": "garitta",
+    "nome": "Garitta D7",
+    "servizi": [
+     "controlli"
+    ],
+    "nel_piano": "CANCELLO D7"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530711,
+     44.07363
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-A",
+    "tipo": "viale",
+    "nome": "Viale A",
+    "servizi": [
+     "controlli"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523755,
+     44.070956
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-B",
+    "tipo": "viale",
+    "nome": "Viale B",
+    "servizi": [
+     "controlli"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529226,
+     44.071145
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-C",
+    "tipo": "viale",
+    "nome": "Viale C",
+    "servizi": [
+     "controlli"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523625,
+     44.073577
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-D",
+    "tipo": "viale",
+    "nome": "Viale D",
+    "servizi": [
+     "controlli"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529098,
+     44.07376
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "CANC-SUD",
+    "tipo": "cancello",
+    "nome": "Cancello Sud",
+    "servizi": [
+     "controlli"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52648,
+     44.07132
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "CANC-OVEST",
+    "tipo": "cancello",
+    "nome": "Cancello Ovest",
+    "servizi": [
+     "controlli"
+    ],
+    "fonte": "OSM"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.520499,
+     44.072185
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "CANC-EST",
+    "tipo": "cancello",
+    "nome": "Cancello Est",
+    "servizi": [
+     "controlli"
+    ],
+    "fonte": "OSM"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.532335,
+     44.07258
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-OVEST3",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio OVEST 3",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.518579,
+     44.071406
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-SUD2",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio SUD 2",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.525354,
+     44.069357
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-SUD1",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio SUD 1",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.529374,
+     44.069695
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-EST3",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio EST 3",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.533367,
+     44.073135
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-EST4",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio EST 4",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.535221,
+     44.072122
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-OVEST5",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio OVEST 5",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.516793,
+     44.072885
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-OVEST4",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio OVEST 4",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.516185,
+     44.076006
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-OVEST2",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio OVEST 2",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.520975,
+     44.071514
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-OVEST1",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio OVEST 1",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52091,
+     44.07284
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-SUD3",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio SUD 3",
+    "servizi": [
+     "parcheggio"
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.523511,
+     44.070309
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-EST1-2",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio EST 1-2",
+    "servizi": [
+     "parcheggio"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.53203,
+     44.07257
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-SUD4",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio SUD 4",
+    "servizi": [
+     "parcheggio"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5282,
+     44.0673
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-FFS",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio FFS",
+    "servizi": [
+     "parcheggio"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5257,
+     44.0709
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "PARK-STAMPA",
+    "tipo": "parcheggio",
+    "nome": "Parcheggio STAMPA",
+    "servizi": [
+     "parcheggio"
+    ],
+    "verifica": true
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52705,
+     44.0709
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-A",
+    "tipo": "viale",
+    "nome": "Viale A"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.525365,
+      44.071005
+     ],
+     [
+      12.522145,
+      44.070907
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-B",
+    "tipo": "viale",
+    "nome": "Viale B"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.527615,
+      44.071093
+     ],
+     [
+      12.530836,
+      44.071197
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-C",
+    "tipo": "viale",
+    "nome": "Viale C"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.525242,
+      44.073632
+     ],
+     [
+      12.522008,
+      44.073521
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "codice": "VIALE-D",
+    "tipo": "viale",
+    "nome": "Viale D"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      12.527486,
+      44.073709
+     ],
+     [
+      12.530711,
+      44.07381
+     ]
+    ]
+   }
+  }
+ ]
+}
