@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.14.0',
+    versione: '0.14.1',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -962,16 +962,16 @@
   // la mappa lavora sull'unione dei piani caricati
   function unisci() {
     if (!piani.length) { piano = null; return; }
-    var tutti = [];
-    piani.forEach(function (p) { p.turni.forEach(function (t) { tutti.push(t); }); });
-    piano = { turni: tutti };
+    var tutti = [], ev = {};
+    piani.forEach(function (p) { p.turni.forEach(function (t) { tutti.push(t); }); (Array.isArray(p.eventi) ? p.eventi : []).forEach(function (e) { if (typeof e === 'string') ev[e] = 1; }); });
+    piano = { turni: tutti, eventi: Object.keys(ev) };
   }
   function pianoAttivo() { return !!(NOMI && piano && Array.isArray(piano.turni) && piano.turni.length); }
   function preparaPiano() {
     luogoDi = {}; ignorate = []; giorni = [];
     if (!pianoAttivo()) return;
-    var I = Piano.interpreta(piano.turni.map(function (t) { return t.a; }), []);
-    luogoDi = I.luogo; ignorate = I.ignorate;
+    var I = Piano.interpreta(piano.turni.map(function (t) { return t.a; }), piano.eventi || []);
+    luogoDi = I.luogo; ignorate = I.ignorate.concat(I.forzate.filter(function (f) { return I.ignorate.indexOf(f) < 0; })).sort();
     var g = {}; piano.turni.forEach(function (t) { g[t.g] = 1; }); giorni = Object.keys(g).sort();
     if (giorni.indexOf(giornoSel) < 0) {
       var o = oggi(), dopo = giorni.filter(function (d) { return d >= o; });
@@ -1225,6 +1225,7 @@
     return Piano.leggiXlsx(buf).then(function (p) {
       var nome = String(nomeFile || 'piano.xlsx').replace(/[\u0000-\u001F]/g, '').slice(0, 80);
       var bozzaP = { file: nome, foglio: String(p.foglio).trim().slice(0, 60), caricato: new Date().toISOString(), turni: p.turni,
+                     eventi: (p.eventi || []).map(function (e) { return String(e).slice(0, 30); }).slice(0, 40),
                      ignorati: p.fogliIgnorati.map(function (n) { return String(n).trim().slice(0, 40); }).slice(0, 20) };
       var gg = {}; p.turni.forEach(function (t) { gg[t.g] = 1; }); gg = Object.keys(gg).sort();
       var aa = {}; p.turni.forEach(function (t) { aa[t.a] = 1; });

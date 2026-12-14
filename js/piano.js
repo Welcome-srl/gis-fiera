@@ -103,6 +103,8 @@
   var PLURALI = { CANCELLI: 'CANCELLO', VIALI: 'VIALE', PADIGLIONI: 'PADIGLIONE', INGRESSI: 'INGRESSO' };
   // Particelle di LUOGO: non si tolgono mai, nemmeno se variano da una riga all'altra.
   var RE_LUOGO = /^(SUD|EST|OVEST|NORD|SUD-EST|SUD-OVEST|NORD-EST|NORD-OVEST|(SUD|EST|OVEST|NORD)\d[\d\/\-]*|[A-D]\d|PAD\.?|\d[\d\/\-]*|[A-Z])$/;
+  // parole che indicano un posto o un servizio: non sono mai il nome di un evento
+  var RE_POSTO = /^(CANCELL[OI]|HALL|PARCHEGGI[OA]?|PADIGLION[EI]|VIAL[EI]|GARITT[AE]|TORNELL[OI]|VARC[OH]I?|GUARDAROBA|BIGLIETTERI[AE]|CASS[AE]|SATE|INFO|POINT|ACCOGLIENZA|CONTROLL[OI]|INTERNO|ESTERNO|INGRESS[OI]|QUARTIERE|FIERA)$/;
   function pulisci(a) {
     return String(a == null ? '' : a).toUpperCase().replace(/[ \s]+/g, ' ').trim();
   }
@@ -177,12 +179,14 @@
   function turniDaRighe(righe) {
     var h = intestazioni(righe); if (!h) return null;
     function col(n) { return h.H.indexOf(n); }
-    var cA = col('AREA'), cS = col('SERVIZIO'), cD = col('DATA'), cN = col('NOTE');
+    var cA = col('AREA'), cS = col('SERVIZIO'), cD = col('DATA'), cN = col('NOTE'), cE = col('EVENTO'), eventi = {};
     var T = [[col('1 DALLE'), col('1 ALLE'), col('COGNOME NOME 1')], [col('2 DALLE'), col('2 ALLE'), col('COGNOME NOME 2')]];
     var out = [], scartate = 0;
     for (var i = h.riga + 1; i < righe.length; i++) {
       var r = righe[i], area = pulisci(r[cA]); if (!area) continue;
       var g = giornoDa(r[cD]); if (!g) { scartate++; continue; }
+      // le parole della colonna EVENTO si tolgono dalla coda dei nomi AREA, anche con un solo evento nel piano
+      if (cE >= 0 && r[cE] != null) particelle(r[cE]).forEach(function (t) { if (t.length >= 3 && !anno(t) && !RE_LUOGO.test(t) && !RE_POSTO.test(t)) eventi[t] = 1; });
       T.forEach(function (t) {
         if (t[0] < 0 || t[2] < 0) return;
         var nome = String(r[t[2]] == null ? '' : r[t[2]]).replace(/\s+/g, ' ').trim(), da = oraDa(r[t[0]]), a = t[1] >= 0 ? oraDa(r[t[1]]) : '';
@@ -191,7 +195,7 @@
                    n: nome.slice(0, 80), nt: String(cN >= 0 && r[cN] != null ? r[cN] : '').replace(/\s+/g, ' ').trim().slice(0, 120) });
       });
     }
-    return { turni: out, scartate: scartate, dueTurni: T[1][2] >= 0 };
+    return { turni: out, scartate: scartate, dueTurni: T[1][2] >= 0, eventi: Object.keys(eventi).sort().slice(0, 40) };
   }
   /** Legge un file .xlsx (ArrayBuffer) e restituisce il piano: {foglio, turni, fogliIgnorati, ...}. */
   function leggiXlsx(buf) {
@@ -214,7 +218,7 @@
           if (scelto) { ignorati.push(f.nome); return; }
           return estrai(b, zip[f.file]).then(function (xml) {
             var t = turniDaRighe(righeFoglio(xml, ss, 20000));
-            if (t && t.dueTurni && t.turni.length) scelto = { foglio: f.nome, turni: t.turni, scartate: t.scartate };
+            if (t && t.dueTurni && t.turni.length) scelto = { foglio: f.nome, turni: t.turni, scartate: t.scartate, eventi: t.eventi || [] };
             else ignorati.push(f.nome);
           });
         });
