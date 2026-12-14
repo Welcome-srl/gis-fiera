@@ -127,6 +127,29 @@ Garitta A1, `GUARDAROBA HALL SUD` → Hall Sud, servizio guardaroba) oppure **sc
 dettaglio della postazione (Area della postazione, Servizio). Le scelte si esportano e si caricano
 con il file delle posizioni (colonna `Area`). Le parole chiave dei servizi sono provvisorie.
 
+## Briefing giornaliero
+
+Pulsante **Briefing giornaliero**, sopra **Segnala**. Tre parti, per il giorno scelto (frecce ‹ ›):
+
+- **A · Note informative evento**: una per area di servizio, visibili solo nei giorni dell'evento;
+- **B · Briefing quotidiano controlli**: le direttive del giorno;
+- **Info base**: sempre valide.
+
+Ogni sezione ha il suo **documento**, in CSV (separatore `;`), da compilare sul modello e caricare
+dal pulsante della sezione. I modelli sono in `modelli/` e si scaricano anche dall'app:
+
+| Sezione | Modello | Colonne |
+|---|---|---|
+| A · Note informative evento | `modello-note-evento.csv` | `AREA;DAL;AL;TITOLO;TESTO` |
+| B · Briefing quotidiano controlli | `modello-briefing-controlli.csv` | `DATA;TITOLO;TESTO` |
+| Info base | `modello-info-base.csv` | `TITOLO;TESTO` |
+
+Le righe con titolo che inizia per `ESEMPIO` non vengono caricate. Nell'app installata il CSV si può
+anche aprire con GIS Fiera dal messaggio ricevuto: la sezione si riconosce dalle colonne. Il
+documento resta sul telefono, non va nel repository. Niente nomi né dati personali nei briefing.
+
+In `modelli/` c'è anche `Piano operativo - modello vuoto.xlsx`, con le colonne che l'app legge.
+
 ## Segnalazioni con foto
 
 Il pulsante **Segnala** apre un modulo: si scatta la foto, si sceglie il tipo di servizio (gli stessi

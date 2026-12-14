@@ -34,6 +34,7 @@
   <button id="btn-list" class="lnk" aria-expanded="false" aria-controls="list">Elenco</button>
 </nav>
 
+<button id="btn-brief" class="segnala brief" aria-controls="brief" aria-expanded="false">Briefing giornaliero</button>
 <button id="btn-segnala" class="segnala" aria-controls="segn" aria-expanded="false">Segnala</button>
 <button id="btn-add" class="fab add" aria-pressed="false" aria-label="Aggiungi una postazione toccando la mappa">＋</button>
 <button id="btn-loc" class="fab" aria-label="Mostra la mia posizione (solo all'esterno)">◎</button>
@@ -55,6 +56,14 @@
     <span class="hint">Stato (modifica locale di prova)</span>
     <div id="d-stati" class="chips set"></div>
   </div>
+</section>
+
+<section id="brief" class="sheet" hidden aria-label="Briefing giornaliero">
+  <div class="sheet-h"><h2>Briefing giornaliero</h2><button class="ico" data-close="brief" aria-label="Chiudi briefing">✕</button></div>
+  <div class="b-g"><button id="b-prima" class="ico" type="button" aria-label="Giorno precedente">‹</button><span id="b-lab"></span><button id="b-dopo" class="ico" type="button" aria-label="Giorno successivo">›</button></div>
+  <div id="b-body" class="b-body"></div>
+  <input id="file-brief" type="file" hidden accept=".csv,.xlsx,text/csv,text/comma-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+  <p class="hint b-n">Ogni sezione ha il suo documento: si scarica il modello CSV, si compila in ufficio e si carica qui. Il documento resta su questo telefono.</p>
 </section>
 
 <section id="area" class="sheet" hidden aria-label="Area">
@@ -79,7 +88,7 @@
 </section>
 
 <section id="arrivo" class="sheet" hidden aria-label="Piano ricevuto">
-  <div class="sheet-h"><h2>Piano ricevuto</h2><button class="ico" data-close="arrivo" aria-label="Annulla">✕</button></div>
+  <div class="sheet-h"><h2 id="ar-titolo">Piano ricevuto</h2><button class="ico" data-close="arrivo" aria-label="Annulla">✕</button></div>
   <div class="form">
     <p class="meta"><strong id="ar-nome"></strong></p>
     <p id="ar-nota" class="hint"></p>

@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.13.0',
+    versione: '0.14.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -262,7 +262,7 @@
     areaSel = a;
     var conP = pianoAttivo(), per = turniPerArea()[a.codice] || {};
     $('a-title').textContent = a.nome;
-    $('a-giorno').textContent = 'Ordine di servizio' + (conP ? ' · ' + new Date(giornoSel + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long' }) + ' ' + giornoIt(giornoSel) : ' · ' + giornoIt(oggi()));
+    $('a-giorno').textContent = 'Turni del giorno' + (conP ? ' · ' + new Date(giornoSel + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long' }) + ' ' + giornoIt(giornoSel) : ' · ' + giornoIt(oggi()));
     $('a-nota').textContent = conP ? 'Lo stato viene dal piano del giorno; toccando ATTIVO, SCOPERTO o NON PREVISTO lo segni a mano su questo telefono.'
       : (NOMI ? 'Nessun piano caricato: turni e nomi del giorno compaiono qui dopo aver caricato un piano (Menu → Uffici, oppure aprendo con GIS Fiera il file ricevuto). Intanto lo stato si segna a mano.'
               : 'Turni e nomi del giorno si vedono solo nell\'app installata, dopo aver caricato il piano. Qui lo stato si segna a mano.');
@@ -522,7 +522,7 @@
   }
 
   // --- Pannelli --------------------------------------------------------------
-  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala', arrivo: null, area: null };
+  var PANNELLI = { list: 'btn-list', menu: 'btn-menu', detail: null, nuovo: null, segn: 'btn-segnala', arrivo: null, area: null, brief: 'btn-brief' };
   function apri(id) {
     Object.keys(PANNELLI).forEach(function (k) { if (k !== id) chiudi(k, true); });
     $(id).hidden = false;
@@ -1068,6 +1068,159 @@
   // Ogni file viene prima letto e riassunto; si carica solo dopo la conferma. Un piano con lo stesso
   // foglio di uno gia' presente lo aggiorna, altrimenti si aggiunge: ogni piano porta le sue postazioni.
   var arrivo = null;
+  // --- Briefing giornaliero -----------------------------------------------------
+  // Tre sezioni, ognuna con il suo documento da caricare (modello CSV):
+  // A: note informative evento (una per area di servizio, solo nei giorni dell'evento)
+  // B: briefing quotidiano controlli   ·   Info base: sempre valide
+  var K_BR = 'gisfiera.briefing.v2', giornoBr = '', sezCarica = '';
+  var SEZ = [
+    { k: 'A', titolo: 'A · Note informative evento', vuoto: 'Nessuna nota evento per questo giorno.', modello: 'modello-note-evento.csv',
+      righe: [['AREA', 'DAL', 'AL', 'TITOLO', 'TESTO'], ['Controlli', '14/12/2026', '16/12/2026', 'ESEMPIO – cancellare questa riga', 'Una riga per area di servizio: Controlli, Parcheggio, Accoglienza, Biglietteria, Guardaroba, Struttura. DAL e AL sono i giorni dell\'evento.']] },
+    { k: 'B', titolo: 'B · Briefing quotidiano controlli', vuoto: 'Nessun briefing controlli per questo giorno.', modello: 'modello-briefing-controlli.csv',
+      righe: [['DATA', 'TITOLO', 'TESTO'], ['14/12/2026', 'ESEMPIO – cancellare questa riga', 'Una riga per ogni indicazione del giorno. Niente nomi: ruoli e postazioni.']] },
+    { k: 'I', titolo: 'Info base', vuoto: 'Nessuna info base caricata.', modello: 'modello-info-base.csv',
+      righe: [['TITOLO', 'TESTO'], ['ESEMPIO – cancellare questa riga', 'Informazioni sempre valide: numeri utili, regole generali, procedure.']] }
+  ];
+  var brief = leggiK(K_BR, null);
+  if (!brief || typeof brief !== 'object' || Array.isArray(brief)) brief = {};
+  SEZ.forEach(function (z) {
+    var d = brief[z.k];
+    if (!d || typeof d !== 'object' || !Array.isArray(d.voci)) { delete brief[z.k]; return; }
+    d.voci = d.voci.filter(function (v) { return v && typeof v.x === 'string'; }); d.file = String(d.file || '').slice(0, 80);
+  });
+  function vale(v, g) { return (!v.dal || v.dal <= g) && (!v.al || v.al >= g); }
+  function servizioDaTesto(t) {
+    var n = piatto(t);
+    if (/ PARCHEGGI\w* /.test(n)) return 'parcheggio';
+    if (/ GUARDAROB\w* /.test(n)) return 'guardaroba';
+    if (/ BIGLIETT\w* /.test(n)) return 'biglietteria';
+    if (/ ACCOGLIENZ\w* /.test(n)) return 'accoglienza';
+    if (/ CONTROLL\w* /.test(n)) return 'controlli';
+    if (/ STRUTTUR\w* /.test(n)) return 'struttura';
+    return '';
+  }
+  function voceBr(v, conData) {
+    var d = el('div', 'bv');
+    if (v.t) d.appendChild(el('h4', null, v.t));
+    if (conData && v.dal) d.appendChild(el('p', 'bd', v.dal === v.al ? giornoIt(v.dal) : 'dal ' + giornoIt(v.dal) + ' al ' + giornoIt(v.al)));
+    if (v.x) d.appendChild(el('p', 'bx', v.x));
+    return d;
+  }
+  function spostaGiorno(g, passo) { var d = new Date(g + 'T12:00:00'); d.setDate(d.getDate() + passo); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
+  function apriBriefing(tieniGiorno) {
+    if (!tieniGiorno || !giornoBr) giornoBr = giornoAree();
+    var g = giornoBr, box = $('b-body'); box.textContent = '';
+    $('b-lab').textContent = new Date(g + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short' }) + ' ' + giornoIt(g) + (g === oggi() ? ' · oggi' : '');
+    SEZ.forEach(function (z) {
+      var doc = brief[z.k] || null, voci = doc ? doc.voci.filter(function (v) { return vale(v, g); }) : [];
+      box.appendChild(el('h3', 'sez', z.titolo));
+      if (!voci.length) box.appendChild(el('p', 'hint', doc ? z.vuoto : 'Nessun documento caricato.'));
+      else if (z.k === 'A') {
+        var ordine = CFG.servizi.map(function (s) { return s.id; }).concat(['']), gruppi = {};
+        voci.forEach(function (v) { var k = servizioDaTesto(v.a); (gruppi[k] || (gruppi[k] = [])).push(v); });
+        ordine.forEach(function (k) {
+          if (!gruppi[k]) return;
+          var h = el('div', 'as-h'), S = k ? SERVIZIO[k] : null;
+          if (S) h.appendChild(el('span', 'sg', S.sigla));
+          h.appendChild(el('span', 'as-n', S ? S.esteso : 'Tutte le aree'));
+          box.appendChild(h);
+          gruppi[k].forEach(function (v) { var d = voceBr(v, true); if (!S && v.a) d.insertBefore(el('p', 'bd', v.a), d.firstChild); box.appendChild(d); });
+        });
+      } else voci.forEach(function (v) { box.appendChild(voceBr(v, false)); });
+      // lo spazio per il documento della sezione
+      var f = el('div', 'b-f');
+      f.appendChild(el('p', 'hint', doc ? 'Documento: ' + doc.file + ' · caricato il ' + new Date(doc.caricato).toLocaleDateString('it-IT') + ' · ' + doc.voci.length + (doc.voci.length === 1 ? ' voce' : ' voci') : 'Si compila il modello CSV e si carica qui.'));
+      var riga = el('div', 'b-b');
+      var c = el('button', 'act sec', doc ? 'Sostituisci il documento' : 'Carica il documento'); c.type = 'button';
+      c.addEventListener('click', function () { sezCarica = z.k; $('file-brief').click(); });
+      riga.appendChild(c);
+      var m = el('button', 'lnk', 'Modello CSV'); m.type = 'button';
+      m.addEventListener('click', function () { consegna(z.modello, z.righe); });
+      riga.appendChild(m);
+      if (doc) {
+        var t = el('button', 'lnk', 'Togli'), prima = 0; t.type = 'button';
+        t.addEventListener('click', function () {
+          if (Date.now() - prima > 4000) { prima = Date.now(); t.textContent = 'Conferma'; return; }
+          delete brief[z.k]; scriviK(K_BR, brief); apriBriefing(true); toast('Documento tolto da questo telefono.');
+        });
+        riga.appendChild(t);
+      }
+      f.appendChild(riga); box.appendChild(f);
+    });
+    apri('brief');
+  }
+  // un CSV del briefing: la sezione si capisce dalle colonne, se non e' gia' stata scelta
+  function vociDaCsv(righe, forzata) {
+    if (righe.length < 1) throw new Error('Il file è vuoto.');
+    var H = righe[0].map(function (v) { return norm(v); }), parti = {};
+    if (H.indexOf('TESTO') < 0) throw new Error('Manca la colonna TESTO: usa il modello CSV della sezione.');
+    if (H.indexOf('SEZIONE') >= 0) {
+      Piano.briefingDaRighe(righe).voci.forEach(function (v) { (parti[v.s] || (parti[v.s] = [])).push(v); });
+      return parti;
+    }
+    var ca = H.indexOf('AREA'), cd = H.indexOf('DAL') >= 0 ? H.indexOf('DAL') : H.indexOf('DATA'), cl = H.indexOf('AL'), ct = H.indexOf('TITOLO'), cx = H.indexOf('TESTO');
+    var s = forzata || (ca >= 0 ? 'A' : (cd >= 0 ? 'B' : 'I')), voci = [];
+    function txt(r, c, max) { return c < 0 || r[c] == null ? '' : String(r[c]).replace(/\r\n?/g, '\n').trim().slice(0, max); }
+    righe.slice(1, 501).forEach(function (r) {
+      var x = txt(r, cx, 4000), t = txt(r, ct, 120);
+      if ((!x && !t) || /^ESEMPIO\b/i.test(t)) return;
+      var dal = cd >= 0 ? Piano.giornoDa(r[cd]) : '', al = cl >= 0 ? Piano.giornoDa(r[cl]) : '';
+      if (s === 'I') { dal = ''; al = ''; }
+      voci.push({ s: s, a: txt(r, ca, 60), dal: dal, al: al || dal, t: t, x: x });
+    });
+    parti[s] = voci;
+    return parti;
+  }
+  function salvaBriefing(parti, nome) {
+    var prima = JSON.stringify(brief), quando = new Date().toISOString(), n = 0;
+    Object.keys(parti).forEach(function (k) { brief[k] = { file: nome, caricato: quando, voci: parti[k] }; n += parti[k].length; });
+    if (!scriviK(K_BR, brief)) { brief = JSON.parse(prima); return; }
+    apriBriefing(true);
+    toast('Briefing caricato: ' + n + (n === 1 ? ' voce.' : ' voci.'), 6000);
+  }
+  function nomeSez(k) { return SEZ.filter(function (z) { return z.k === k; })[0].titolo; }
+  function riceviBriefing(parti, nomeFile, conferma) {
+    var nome = String(nomeFile || 'briefing').replace(/[\u0000-\u001F]/g, '').slice(0, 80), chiavi = Object.keys(parti).filter(function (k) { return ['A', 'B', 'I'].indexOf(k) >= 0; });
+    var pulite = {}; chiavi.forEach(function (k) { pulite[k] = parti[k]; });
+    if (!chiavi.length || !chiavi.some(function (k) { return pulite[k].length; })) { toast('Nel file non ci sono voci da caricare (le righe di esempio non contano).', 8000); return; }
+    if (!conferma) { salvaBriefing(pulite, nome); return; }
+    Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
+    arrivo = { brief: pulite, nome: nome };
+    $('ar-titolo').textContent = 'Briefing ricevuto';
+    $('ar-nome').textContent = nome;
+    $('ar-nota').textContent = chiavi.map(function (k) { return nomeSez(k) + ': ' + pulite[k].length + (pulite[k].length === 1 ? ' voce' : ' voci') + (brief[k] ? ' (sostituisce ' + brief[k].file + ')' : ''); }).join(' · ') + '.';
+    $('ar-si').textContent = 'Carica il briefing'; $('ar-agg').hidden = true;
+    apri('arrivo');
+  }
+  // un file ricevuto puo' essere un briefing (CSV, o Excel con la colonna SEZIONE) o un piano: si riconosce da solo
+  function esaminaFile(buf, nomeFile, forzata, conferma) {
+    var b = new Uint8Array(buf);
+    if (!(b[0] === 0x50 && b[1] === 0x4B)) {                    // non e' un Excel: CSV del briefing
+      try { riceviBriefing(vociDaCsv(righeCsv(decodifica(buf)), forzata), nomeFile, conferma); }
+      catch (err) { toast('File non caricato. ' + (err && err.message ? err.message : ''), 9000); }
+      return Promise.resolve();
+    }
+    return Piano.leggiBriefing(buf).then(function (r) {
+      if (!r) {
+        if (NOMI && !forzata) return esaminaPiano(buf, nomeFile);
+        toast('Nel file non c\'è un foglio di briefing (colonne SEZIONE e TESTO): usa il modello CSV della sezione.', 9000); return;
+      }
+      var parti = {}; r.voci.forEach(function (v) { (parti[v.s] || (parti[v.s] = [])).push(v); });
+      riceviBriefing(parti, nomeFile, conferma);
+    }).catch(function (err) { toast('File non leggibile. ' + (err && err.message ? err.message : ''), 9000); });
+  }
+  $('btn-brief').addEventListener('click', function () { if ($('brief').hidden) apriBriefing(false); else chiudi('brief'); });
+  $('b-prima').addEventListener('click', function () { giornoBr = spostaGiorno(giornoBr, -1); apriBriefing(true); });
+  $('b-dopo').addEventListener('click', function () { giornoBr = spostaGiorno(giornoBr, 1); apriBriefing(true); });
+  $('file-brief').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0], k = sezCarica; if (!f) return;
+    if (f.size > 25 * 1024 * 1024) { toast('File troppo grande (massimo 25 MB).'); e.target.value = ''; return; }
+    var rd = new FileReader();
+    rd.onerror = function () { toast('Il file non si legge.'); e.target.value = ''; };
+    rd.onload = function () { e.target.value = ''; esaminaFile(rd.result, f.name, k, false); };
+    rd.readAsArrayBuffer(f);
+  });
+
   function esaminaPiano(buf, nomeFile) {
     return Piano.leggiXlsx(buf).then(function (p) {
       var nome = String(nomeFile || 'piano.xlsx').replace(/[\u0000-\u001F]/g, '').slice(0, 80);
@@ -1078,6 +1231,7 @@
       var uguale = -1;
       piani.forEach(function (q, i) { if (uguale < 0 && norm(q.foglio) === norm(bozzaP.foglio) && bozzaP.foglio) uguale = i; });
       arrivo = { piano: bozzaP, uguale: uguale };
+      $('ar-titolo').textContent = 'Piano ricevuto';
       $('ar-nome').textContent = nome;
       $('ar-nota').textContent = 'Foglio "' + bozzaP.foglio + '" · ' + p.turni.length + ' turni · ' + Object.keys(aa).length + ' nomi di postazione · dal ' +
         giornoIt(gg[0]) + ' al ' + giornoIt(gg[gg.length - 1]) + '. ' +
@@ -1093,6 +1247,7 @@
   }
   function confermaPiano(sostituisci) {
     var a = arrivo; arrivo = null; chiudi('arrivo'); if (!a) return;
+    if (a.brief) { salvaBriefing(a.brief, a.nome); return; }
     var prima = piani.slice();
     if (sostituisci && a.uguale >= 0 && a.uguale < piani.length) piani[a.uguale] = a.piano;
     else { if (piani.length >= 12) { toast('Troppi piani sul telefono (massimo 12): togline uno dal Menu.', 8000); return; } piani.push(a.piano); }
@@ -1110,7 +1265,7 @@
     if (f.size > 25 * 1024 * 1024) { toast('File troppo grande (massimo 25 MB).'); e.target.value = ''; return; }
     var rd = new FileReader();
     rd.onerror = function () { toast('Il file non si legge.'); e.target.value = ''; };
-    rd.onload = function () { e.target.value = ''; esaminaPiano(rd.result, f.name); };
+    rd.onload = function () { e.target.value = ''; esaminaFile(rd.result, f.name, '', true); };
     rd.readAsArrayBuffer(f);
   });
   // "Apri con GIS Fiera": un piano ricevuto su WhatsApp o per posta arriva qui dal guscio Android.
@@ -1123,7 +1278,7 @@
     try { bin = atob(b64); } catch (e) { toast('Il file ricevuto non si legge.'); return; }
     var buf = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    esaminaPiano(buf.buffer, nome);
+    esaminaFile(buf.buffer, nome, '', true);
   };
   $('btn-pos-esporta').addEventListener('click', function () {
     consegna('posizioni-postazioni-' + oggi() + '.csv', [['Postazione', 'Servizio', 'Area', 'Latitudine', 'Longitudine', 'Punto fisso']].concat(

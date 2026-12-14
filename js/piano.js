@@ -226,6 +226,63 @@
     });
   }
 
-  var api = { leggiXlsx: leggiXlsx, interpreta: interpreta, turniDaRighe: turniDaRighe, pulisci: pulisci, giornoDa: giornoDa, oraDa: oraDa };
+  // --- Briefing: foglio con le colonne SEZIONE e TESTO (piu' AREA, DAL, AL, TITOLO) ---
+  function fogliDi(b) {
+    var zip = elencoZip(b);
+    return Promise.all([estrai(b, zip['xl/workbook.xml']), estrai(b, zip['xl/_rels/workbook.xml.rels']), estrai(b, zip['xl/sharedStrings.xml'])]).then(function (x) {
+      if (!x[0]) throw new Error('Il file non contiene fogli di lavoro.');
+      var rel = {}, m, re = /<Relationship\b[^>]*>/g, fogli = [];
+      while ((m = re.exec(x[1]))) rel[attr(m[0], 'Id')] = attr(m[0], 'Target');
+      re = /<sheet\b[^>]*>/g;
+      while ((m = re.exec(x[0]))) fogli.push({ nome: attr(m[0], 'name'), file: (rel[attr(m[0], 'r:id')] || '').replace(/^\/?(xl\/)?/, 'xl/') });
+      return { zip: zip, fogli: fogli, ss: stringhe(x[2]) };
+    });
+  }
+  function sezioneDa(v) {
+    var t = String(v == null ? '' : v).toUpperCase();
+    if (t.indexOf('INFO') >= 0 && t.indexOf('INFORMATIV') < 0) return 'I';
+    if (t.indexOf('NOTE') >= 0 || t.indexOf('NOTA') >= 0 || t.indexOf('EVENTO') >= 0) return 'A';
+    if (t.indexOf('BRIEFING') >= 0 || t.indexOf('CONTROLLI') >= 0 || t.indexOf('QUOTIDIAN') >= 0) return 'B';
+    return '';
+  }
+  function briefingDaRighe(righe) {
+    var h = -1, H = null, i;
+    for (i = 0; i < Math.min(righe.length, 15); i++) {
+      var R = (righe[i] || []).map(function (v) { return String(v == null ? '' : v).trim().toUpperCase(); });
+      if (R.indexOf('SEZIONE') >= 0 && R.indexOf('TESTO') >= 0) { h = i; H = R; break; }
+    }
+    if (h < 0) return null;
+    function col(a, b) { var c = H.indexOf(a); return c >= 0 ? c : (b ? H.indexOf(b) : -1); }
+    var cs = col('SEZIONE'), cx = col('TESTO'), ca = col('AREA'), cd = col('DAL', 'DATA'), cl = col('AL'), ct = col('TITOLO'), voci = [], scartate = 0;
+    function txt(r, c, max) { return c < 0 || r[c] == null ? '' : String(r[c]).replace(/\r\n?/g, '\n').trim().slice(0, max); }
+    for (i = h + 1; i < righe.length && voci.length < 500; i++) {
+      var r = righe[i] || [], x = txt(r, cx, 4000), t = txt(r, ct, 120);
+      if (!x && !t) continue;
+      var s = sezioneDa(r[cs]); if (!s) { scartate++; continue; }
+      var dal = cd >= 0 ? giornoDa(r[cd]) : '', al = cl >= 0 ? giornoDa(r[cl]) : '';
+      voci.push({ s: s, a: txt(r, ca, 60), dal: dal, al: al || dal, t: t, x: x });
+    }
+    return { voci: voci, scartate: scartate };
+  }
+  // restituisce null se nel file non c'e' un foglio di briefing
+  function leggiBriefing(buf) {
+    var b = new Uint8Array(buf), W;
+    if (b.length > 25 * 1024 * 1024) return Promise.reject(new Error('File troppo grande (massimo 25 MB).'));
+    try { W = fogliDi(b); } catch (e) { return Promise.reject(e); }
+    return W.then(function (w) {
+      var trovato = null;
+      return w.fogli.reduce(function (p, f) {
+        return p.then(function () {
+          if (trovato) return;
+          return estrai(b, w.zip[f.file]).then(function (xml) {
+            var r = briefingDaRighe(righeFoglio(xml, w.ss, 2000));
+            if (r) trovato = { foglio: f.nome, voci: r.voci, scartate: r.scartate };
+          });
+        });
+      }, Promise.resolve()).then(function () { return trovato; });
+    });
+  }
+
+  var api = { leggiBriefing: leggiBriefing, briefingDaRighe: briefingDaRighe, leggiXlsx: leggiXlsx, interpreta: interpreta, turniDaRighe: turniDaRighe, pulisci: pulisci, giornoDa: giornoDa, oraDa: oraDa };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Piano = api;
 })(typeof self !== 'undefined' ? self : this);
