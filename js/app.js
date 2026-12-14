@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.14.1',
+    versione: '0.14.2',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -1113,20 +1113,7 @@
     $('b-lab').textContent = new Date(g + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short' }) + ' ' + giornoIt(g) + (g === oggi() ? ' · oggi' : '');
     SEZ.forEach(function (z) {
       var doc = brief[z.k] || null, voci = doc ? doc.voci.filter(function (v) { return vale(v, g); }) : [];
-      box.appendChild(el('h3', 'sez', z.titolo));
-      if (!voci.length) box.appendChild(el('p', 'hint', doc ? z.vuoto : 'Nessun documento caricato.'));
-      else if (z.k === 'A') {
-        var ordine = CFG.servizi.map(function (s) { return s.id; }).concat(['']), gruppi = {};
-        voci.forEach(function (v) { var k = servizioDaTesto(v.a); (gruppi[k] || (gruppi[k] = [])).push(v); });
-        ordine.forEach(function (k) {
-          if (!gruppi[k]) return;
-          var h = el('div', 'as-h'), S = k ? SERVIZIO[k] : null;
-          if (S) h.appendChild(el('span', 'sg', S.sigla));
-          h.appendChild(el('span', 'as-n', S ? S.esteso : 'Tutte le aree'));
-          box.appendChild(h);
-          gruppi[k].forEach(function (v) { var d = voceBr(v, true); if (!S && v.a) d.insertBefore(el('p', 'bd', v.a), d.firstChild); box.appendChild(d); });
-        });
-      } else voci.forEach(function (v) { box.appendChild(voceBr(v, false)); });
+      var tit = el('h3', 'sez', z.titolo); tit.id = 'b-sez-' + z.k; box.appendChild(tit);
       // lo spazio per il documento della sezione
       var f = el('div', 'b-f');
       f.appendChild(el('p', 'hint', doc ? 'Documento: ' + doc.file + ' · caricato il ' + new Date(doc.caricato).toLocaleDateString('it-IT') + ' · ' + doc.voci.length + (doc.voci.length === 1 ? ' voce' : ' voci') : 'Si compila il modello CSV e si carica qui.'));
@@ -1146,6 +1133,28 @@
         riga.appendChild(t);
       }
       f.appendChild(riga); box.appendChild(f);
+      if (!voci.length) box.appendChild(el('p', 'hint', doc ? z.vuoto : 'Nessun documento caricato.'));
+      else if (z.k === 'A') {
+        var ordine = CFG.servizi.map(function (s) { return s.id; }).concat(['']), gruppi = {};
+        voci.forEach(function (v) { var k = servizioDaTesto(v.a); (gruppi[k] || (gruppi[k] = [])).push(v); });
+        ordine.forEach(function (k) {
+          if (!gruppi[k]) return;
+          var h = el('div', 'as-h'), S = k ? SERVIZIO[k] : null;
+          if (S) h.appendChild(el('span', 'sg', S.sigla));
+          h.appendChild(el('span', 'as-n', S ? S.esteso : 'Tutte le aree'));
+          box.appendChild(h);
+          gruppi[k].forEach(function (v) { var d = voceBr(v, true); if (!S && v.a) d.insertBefore(el('p', 'bd', v.a), d.firstChild); box.appendChild(d); });
+        });
+      } else voci.forEach(function (v) { box.appendChild(voceBr(v, false)); });
+    });
+    var salti = $('b-salti'); salti.textContent = '';
+    SEZ.forEach(function (z) {
+      var n = brief[z.k] ? brief[z.k].voci.filter(function (v) { return vale(v, g); }).length : 0;
+      var c = el('button', 'chip'); c.type = 'button';
+      c.appendChild(document.createTextNode(z.titolo.replace(/^([AB]) · .*/, '$1') === z.titolo ? z.titolo + ' ' : (z.k === 'A' ? 'A · Note evento ' : 'B · Controlli ')));
+      c.appendChild(el('b', null, n));
+      c.addEventListener('click', function () { var t = $('b-sez-' + z.k); if (t) $('brief').scrollTop = Math.max(0, t.offsetTop - 150); });
+      salti.appendChild(c);
     });
     apri('brief');
   }

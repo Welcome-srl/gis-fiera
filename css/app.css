@@ -288,3 +288,12 @@ body.con-piano{--demo:48px}
 .b-b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .b-b .act{flex:1 1 180px;margin:0}
 .b-n{padding:14px 16px 18px;margin:0}
+
+/* Le schede lunghe devono scorrere: senza questo il contenuto oltre l'altezza restava tagliato */
+#brief,#area,#arrivo,#nuovo{max-height:78vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#brief>*,#area>*,#arrivo>*,#nuovo>*{flex:none}
+#arrivo .sheet-h{position:sticky;top:0;background:var(--bianco);z-index:2}
+.b-g{position:sticky;top:52px;background:var(--bianco);z-index:2}
+.b-salti{display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid var(--filo);overflow-x:auto}
+.b-salti .chip{flex:none}
+.b-f{padding:0 0 8px;border-bottom:1px solid var(--filo);margin-bottom:6px}
