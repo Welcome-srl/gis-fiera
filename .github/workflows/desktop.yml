@@ -30,6 +30,15 @@ jobs:
       - name: Prova del nucleo (dati finti)
         working-directory: desktop
         run: node prepara.js && node prova-nucleo.js
+      - name: Prova degli appunti (il file deve finire negli appunti di Windows)
+        shell: pwsh
+        run: |
+          Set-Content -Path "$env:TEMP\prova pacchetto.gisfiera" -Value "prova"
+          $f = "$env:TEMP\prova pacchetto.gisfiera"
+          $ps = "Add-Type -AssemblyName System.Windows.Forms; `$l = New-Object System.Collections.Specialized.StringCollection; [void]`$l.Add('$f'); [System.Windows.Forms.Clipboard]::SetFileDropList(`$l); if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) { 'FATTO ' + [System.Windows.Forms.Clipboard]::GetFileDropList()[0] } else { 'NO' }"
+          $out = & powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -Command $ps
+          Write-Host "appunti: $out"
+          if ($out -notmatch 'FATTO') { Write-Host "::warning::copia negli appunti non riuscita sul runner (puo' dipendere dall'assenza di una sessione interattiva)" }
       - name: Compila
         working-directory: desktop
         env:

@@ -54,11 +54,17 @@ async function giro(forza) {
   return r;
 }
 
+// Mette il FILE (non il testo) negli appunti di Windows, come fa "Copia" in Esplora file, e controlla che ci sia davvero.
 function copiaFileNegliAppunti(file) {
   return new Promise((ok) => {
     if (process.platform !== 'win32') return ok(false);
-    const ps = "Set-Clipboard -LiteralPath '" + file.replace(/'/g, "''") + "'";
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 15000 }, (err) => ok(!err));
+    const p = file.replace(/'/g, "''");
+    const ps = "Add-Type -AssemblyName System.Windows.Forms; " +
+      "$l = New-Object System.Collections.Specialized.StringCollection; [void]$l.Add('" + p + "'); " +
+      "[System.Windows.Forms.Clipboard]::SetFileDropList($l); " +
+      "if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) { 'FATTO' } else { 'NO' }";
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-Command', ps], { windowsHide: true, timeout: 20000 },
+      (err, out) => ok(!err && /FATTO/.test(String(out))));
   });
 }
 
@@ -107,10 +113,18 @@ app.whenReady().then(async () => {
     const testo = 'Aggiornamento GIS Fiera n. ' + c.numero + ' del ' + d.toLocaleDateString('it-IT') + ', ore ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '. Toccare il file e aprirlo con GIS Fiera.';
     let via = 'web';
     try { if (app.getApplicationNameForProtocol('whatsapp://')) via = 'desktop'; } catch (_) { /* resta web */ }
-    if (!process.env.GISFIERA_PROVA) await shell.openExternal(via === 'desktop' ? 'whatsapp://send?text=' + encodeURIComponent(testo) : 'https://web.whatsapp.com/');
+    if (!process.env.GISFIERA_PROVA) {
+      // se il file non e' finito negli appunti si apre anche la cartella con il file selezionato, pronto da trascinare
+      if (!appunti) shell.showItemInFolder(file);
+      await shell.openExternal(via === 'desktop' ? 'whatsapp://send?text=' + encodeURIComponent(testo) : 'https://web.whatsapp.com/');
+    }
     return { file, nome: path.basename(file), appunti, via, testo };
   });
   ipcMain.handle('inviato', () => { uff.segnaInviato(); return uff.quadro(); });
+  ipcMain.handle('ricopia', async () => {            // rimette il file negli appunti (se nel frattempo e' stato copiato altro)
+    const d = path.join(dati(), 'invio'), n = fs.existsSync(d) ? fs.readdirSync(d).filter((x) => x.endsWith('.gisfiera'))[0] : null;
+    return n ? copiaFileNegliAppunti(path.join(d, n)) : false;
+  });
   ipcMain.handle('mostra', (_e, quale) => {
     const f = quale === 'invio' ? path.join(dati(), 'invio') : dati();
     if (quale === 'invio') { const n = fs.existsSync(f) ? fs.readdirSync(f).filter((x) => x.endsWith('.gisfiera'))[0] : null; if (n) { shell.showItemInFolder(path.join(f, n)); return true; } }

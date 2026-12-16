@@ -114,13 +114,23 @@
     U.invia().then(function (r) {
       $('dr-ok').disabled = false;
       var ol = $('di-passi'); ol.textContent = '';
-      [r.via === 'desktop' ? 'WhatsApp si è aperto: scegli il gruppo dei telefoni di servizio.' : 'WhatsApp Web si è aperto nel browser: scegli il gruppo dei telefoni di servizio.',
-       r.appunti ? 'Nel campo del messaggio premi Ctrl+V: compare il file «' + r.nome + '».' : 'Trascina nella chat il file «' + r.nome + '» (pulsante «Mostra il file»).',
-       'Premi Invio per mandarlo.', 'Torna qui e conferma.'].forEach(function (t) { ol.appendChild(el('li', null, t)); });
+      $('di-testa').textContent = r.appunti ? 'WhatsApp si apre con il solo testo: il file va incollato tu.' : 'Il file non è stato copiato negli appunti: va trascinato nella chat.';
+      (r.appunti ? [
+        (r.via === 'desktop' ? 'In WhatsApp' : 'In WhatsApp Web, nel browser,') + ' scegli il gruppo dei telefoni di servizio.',
+        'Fai clic nel campo dove si scrive il messaggio e premi Ctrl+V: compare il file «' + r.nome + '».',
+        'Premi Invio. Il testo già scritto parte insieme al file.',
+        'Torna qui e conferma.'
+      ] : [
+        (r.via === 'desktop' ? 'In WhatsApp' : 'In WhatsApp Web, nel browser,') + ' scegli il gruppo dei telefoni di servizio.',
+        'Si è aperta la cartella con il file «' + r.nome + '» selezionato: trascinalo dentro la chat.',
+        'Premi Invio.',
+        'Torna qui e conferma.'
+      ]).forEach(function (t) { ol.appendChild(el('li', null, t)); });
       apri('d-invio');
     }, function (e) { $('dr-ok').disabled = false; $('dr-msg').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': Error: /, ''); });
   });
   $('di-file').addEventListener('click', function () { U.mostra('invio'); });
+  $('di-copia').addEventListener('click', function () { U.ricopia().then(function (si) { $('di-testa').textContent = si ? 'File copiato di nuovo negli appunti: in WhatsApp premi Ctrl+V.' : 'La copia negli appunti non è riuscita: usa «Mostra il file» e trascinalo nella chat.'; }); });
   $('di-ok').addEventListener('click', function () { U.inviato().then(function (q) { chiudi(); disegna(q); avviso('Pacchetto n. ' + q.inviato.numero + ' segnato come inviato.' + (q.daInviare ? ' Attenzione: nel frattempo le cartelle sono cambiate, il pacchetto n. ' + q.corrente.numero + ' è ancora da inviare.' : '')); }, function (e) { avviso('Non segnato: ' + String(e.message || e)); chiudi(); }); });
   $('btn-c-inviato').addEventListener('click', function () { U.copia('inviato').then(function (p) { if (p) avviso('Copia del pacchetto sui telefoni salvata in ' + p); }); });
   $('btn-c-riserva').addEventListener('click', function () { U.copia('riserva').then(function (p) { if (p) avviso('Copia di riserva salvata in ' + p); }); });
