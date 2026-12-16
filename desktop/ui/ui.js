@@ -55,6 +55,8 @@
       r.appendChild(ul); box.appendChild(r);
     });
     for (var i = q.cartelle.length; i < q.slot; i++) box.appendChild(el('div', 'slot-vuoto', 'Slot ' + (i + 1) + ' libero'));
+    $('avvio-stato').textContent = q.installato ? 'Avvio insieme a Windows: ' + (q.avvioAuto ? 'attivo (il programma parte ridotto a icona).' : 'non attivo.') : 'Versione non installata: l\'avvio insieme a Windows non è disponibile.';
+    $('btn-avvio').hidden = !q.installato; $('btn-avvio').textContent = q.avvioAuto ? 'Disattiva' : 'Attiva';
     $('piede').textContent = 'Versione ' + (q.versione || '') + ' · le cartelle vengono controllate ogni 15 secondi finché il programma resta aperto.';
   }
 
@@ -95,6 +97,7 @@
       function (e) { $('dk-ok').disabled = false; $('dk-msg').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': Error: /, ''); });
   });
 
+  $('btn-avvio').addEventListener('click', function () { U.avvio(!Q.avvioAuto).then(disegna); });
   $('btn-rileggi').addEventListener('click', function () { $('btn-rileggi').disabled = true; U.controlla().then(function (q) { $('btn-rileggi').disabled = false; disegna(q); }); });
   $('btn-invia').addEventListener('click', function () {
     U.controlla().then(function (q) {

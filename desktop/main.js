@@ -68,6 +68,13 @@ function copiaFileNegliAppunti(file) {
   });
 }
 
+// Avvio insieme a Windows (solo per il programma installato): cosi' le cartelle restano sorvegliate senza doverlo aprire.
+const AVVIO_SILENZIOSO = process.argv.includes('--avvio');
+function avvioAutomatico(si) {
+  if (!app.isPackaged || process.platform !== 'win32') return false;
+  try { app.setLoginItemSettings({ openAtLogin: !!si, args: ['--avvio'] }); return true; } catch (_) { return false; }
+}
+
 function crea() {
   finestra = new BrowserWindow({
     width: 1180, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#ffffff', title: 'GIS Fiera Ufficio', show: false,
@@ -76,7 +83,7 @@ function crea() {
   });
   finestra.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   finestra.webContents.on('will-navigate', (e) => e.preventDefault());
-  finestra.once('ready-to-show', () => finestra.show());
+  finestra.once('ready-to-show', () => { if (AVVIO_SILENZIOSO) { finestra.showInactive(); finestra.minimize(); } else finestra.show(); });
   finestra.loadFile(path.join(__dirname, 'ui', 'index.html'));
 }
 
@@ -90,9 +97,16 @@ app.whenReady().then(async () => {
   uff = new Ufficio(dati(), path.join(__dirname, 'risorse'));
   uff.impostaChiaveGrezza(caricaChiave());
 
-  ipcMain.handle('quadro', () => Object.assign(uff.quadro(), { versione: app.getVersion(), cartellaDati: dati() }));
-  ipcMain.handle('controlla', async () => { await giro(true); return uff.quadro(); });
-  ipcMain.handle('cartelle:imposta', async (_e, lista) => { uff.impostaCartelle(Array.isArray(lista) ? lista : []); await giro(true); return uff.quadro(); });
+  // al primo avvio del programma installato l'avvio automatico si attiva; poi vale la scelta fatta nel programma
+  if (app.isPackaged && process.platform === 'win32') {
+    if (typeof uff.stato.avvioAuto !== 'boolean') { uff.stato.avvioAuto = true; uff.salva(); }
+    avvioAutomatico(uff.stato.avvioAuto);
+  }
+  const extra = () => ({ versione: app.getVersion(), cartellaDati: dati(), installato: app.isPackaged && process.platform === 'win32', avvioAuto: !!uff.stato.avvioAuto });
+  ipcMain.handle('avvio', (_e, si) => { uff.stato.avvioAuto = !!si; uff.salva(); avvioAutomatico(uff.stato.avvioAuto); return Object.assign(uff.quadro(), extra()); });
+  ipcMain.handle('quadro', () => Object.assign(uff.quadro(), extra()));
+  ipcMain.handle('controlla', async () => { await giro(true); return Object.assign(uff.quadro(), extra()); });
+  ipcMain.handle('cartelle:imposta', async (_e, lista) => { uff.impostaCartelle(Array.isArray(lista) ? lista : []); await giro(true); return Object.assign(uff.quadro(), extra()); });
   ipcMain.handle('cartelle:sfoglia', async (_e, da) => {
     const r = await dialog.showOpenDialog(finestra, { title: 'Scegli la cartella del reparto', properties: ['openDirectory'], defaultPath: typeof da === 'string' && da ? da : undefined });
     return r.canceled || !r.filePaths.length ? '' : r.filePaths[0];
@@ -102,9 +116,9 @@ app.whenReady().then(async () => {
     salvaChiave(k);
     uff.stato.corrente = null;                         // con una chiave nuova il pacchetto va rifatto
     await giro(true);
-    return uff.quadro();
+    return Object.assign(uff.quadro(), extra());
   });
-  ipcMain.handle('pronto', (_e, i, si) => { uff.segnaPronto(i | 0, !!si); return uff.quadro(); });
+  ipcMain.handle('pronto', (_e, i, si) => { uff.segnaPronto(i | 0, !!si); return Object.assign(uff.quadro(), extra()); });
   ipcMain.handle('invia', async () => {
     await giro(false);                                 // ultimo sguardo alle cartelle prima di inviare
     const file = uff.preparaInvio(path.join(dati(), 'invio'));
@@ -120,7 +134,7 @@ app.whenReady().then(async () => {
     }
     return { file, nome: path.basename(file), appunti, via, testo };
   });
-  ipcMain.handle('inviato', () => { uff.segnaInviato(); return uff.quadro(); });
+  ipcMain.handle('inviato', () => { uff.segnaInviato(); return Object.assign(uff.quadro(), extra()); });
   ipcMain.handle('ricopia', async () => {            // rimette il file negli appunti (se nel frattempo e' stato copiato altro)
     const d = path.join(dati(), 'invio'), n = fs.existsSync(d) ? fs.readdirSync(d).filter((x) => x.endsWith('.gisfiera'))[0] : null;
     return n ? copiaFileNegliAppunti(path.join(d, n)) : false;

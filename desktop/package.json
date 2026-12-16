@@ -1,7 +1,7 @@
 {
   "name": "gis-fiera-ufficio",
   "productName": "GIS Fiera Ufficio",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "GIS Fiera – programma d'ufficio: cartelle collegate e pacchetto cifrato per i telefoni",
   "author": "Welcome S.r.l.",
   "private": true,
@@ -9,7 +9,7 @@
   "scripts": {
     "prepara": "node prepara.js",
     "start": "node prepara.js && electron .",
-    "dist": "node prepara.js && electron-builder --win portable --x64 --publish never"
+    "dist": "node prepara.js && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "33.4.11",
@@ -18,9 +18,30 @@
   "build": {
     "appId": "it.welcome.gisfiera.ufficio",
     "productName": "GIS Fiera Ufficio",
-    "files": ["main.js", "preload.js", "core.js", "ui/**", "risorse/**", "package.json"],
-    "directories": { "output": "dist" },
-    "win": { "target": "portable", "icon": "risorse/icona.png" },
-    "portable": { "artifactName": "GIS-Fiera-Ufficio-${version}.exe" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "core.js",
+      "ui/**",
+      "risorse/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "risorse/icona.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GIS Fiera Ufficio",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "GIS-Fiera-Ufficio-Installa-${version}.exe"
+    }
   }
 }

@@ -54,8 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="ufficio-v${{ steps.v.outputs.v }}"
-          exe="desktop/dist/GIS-Fiera-Ufficio-${{ steps.v.outputs.v }}.exe"
+          exe="desktop/dist/GIS-Fiera-Ufficio-Installa-${{ steps.v.outputs.v }}.exe"
           ls -l desktop/dist
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "GIS Fiera Ufficio ${{ steps.v.outputs.v }}" --notes "Programma Windows per l'ufficio: cartelle collegate e pacchetto cifrato per i telefoni. Non firmato: al primo avvio Windows chiede conferma."
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "GIS Fiera Ufficio ${{ steps.v.outputs.v }}" --notes "Programma Windows per l'ufficio: cartelle collegate e pacchetto cifrato per i telefoni. Si installa per l'utente corrente (senza diritti di amministratore) e aggiorna la versione precedente. Non firmato: all'installazione Windows chiede conferma."
           gh release upload "$tag" "$exe" --clobber
-          gh release edit "$tag" --notes "Programma Windows per l'ufficio: cartelle collegate e pacchetto cifrato per i telefoni. Non firmato: al primo avvio Windows chiede conferma. Compilazione ${{ github.run_number }}, commit ${{ github.sha }}."
+          gh release edit "$tag" --notes "Programma Windows per l'ufficio: cartelle collegate e pacchetto cifrato per i telefoni. Si installa per l'utente corrente (senza diritti di amministratore) e aggiorna la versione precedente. Non firmato: all'installazione Windows chiede conferma. Compilazione ${{ github.run_number }}, commit ${{ github.sha }}."

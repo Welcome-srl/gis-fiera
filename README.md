@@ -195,7 +195,11 @@ esportazioni (registro presenze, posizioni, postazioni aggiunte) funzionano come
 programma d'ufficio. Nel Menu si leggono numero, data, reparti del pacchetto e impronta della chiave.
 
 Il programma si compila su GitHub (`.github/workflows/desktop.yml`) e si scarica dalle Release
-`ufficio-v…`. Non è firmato: al primo avvio Windows chiede conferma. Prova del nucleo con dati
+`ufficio-v…` come programma di installazione: si installa per l'utente corrente, senza diritti di
+amministratore, crea il collegamento sul desktop e nel menu Start e parte insieme a Windows ridotto a
+icona (si disattiva dal programma). Installare una versione nuova aggiorna quella presente; cartelle
+collegate, chiave e pacchetti stanno in `%APPDATA%\GIS Fiera Ufficio\dati` e restano. Non è firmato:
+all'installazione Windows chiede conferma. Prova del nucleo con dati
 finti: `cd desktop && node prepara.js && node prova-nucleo.js`.
 
 ## Segnalazioni con foto
