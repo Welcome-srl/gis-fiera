@@ -5,7 +5,7 @@ name: Compila programma ufficio
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', 'js/piano.js', 'js/pacchetto.js', 'data/aree.geojson', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'js/piano.js', 'js/pacchetto.js', 'js/luoghi.js', 'data/aree.geojson', 'data/padiglioni.geojson', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
 permissions:

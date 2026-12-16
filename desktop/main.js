@@ -188,6 +188,12 @@ app.whenReady().then(async () => {
     return quadro();
   });
   ipcMain.handle('pronto', (_e, i, si) => { serve(); uff.segnaPronto(i | 0, !!si); return quadro(); });
+  ipcMain.handle('anteprima', (_e, conNomi) => { serve(); return uff.anteprima(!!conNomi); });
+  ipcMain.handle('assegna', async (_e, luogo, scelta, conNomi) => {
+    serve(); uff.assegna(String(luogo == null ? '' : luogo), scelta && typeof scelta === 'object' ? scelta : {});
+    await giro(true);
+    return { quadro: quadro(), anteprima: uff.anteprima(!!conNomi) };
+  });
   ipcMain.handle('invia', async () => {
     serve();
     await giro(false);                                 // ultimo sguardo alle cartelle prima di inviare

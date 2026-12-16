@@ -201,6 +201,15 @@ icona (si disattiva dal programma). Installare una versione nuova aggiorna quell
 collegate, chiave e pacchetti stanno in `%APPDATA%\GIS Fiera Ufficio\dati` e restano. Non è firmato:
 all'installazione Windows chiede conferma.
 
+**Scheda Anteprima.** Mostra la mappa come la vedranno i telefoni con il contenuto attuale delle
+cartelle: aree attive o non previste per giorno e per servizio, postazioni e turni di ogni area,
+postazioni ancora da assegnare. I nominativi compaiono solo spuntando «Mostra i nominativi». Da qui si
+assegna una postazione a un'area e a un servizio (anche toccando l'area sulla mappa) o la si segna
+«senza punto fisso»: la scelta si salva in `assegnazioni.json` nella cartella dei dati, entra nel
+pacchetto (vince sui file di posizioni) e il pacchetto viene rifatto, da inviare come sempre. Le regole
+che propongono area e servizio dal nome sono in `js/luoghi.js`, lo stesso file usato dall'app. La mappa
+non usa la rete: sagome e aree, senza sfondo stradale.
+
 **Dove stanno le cose.** L'installazione chiede la cartella di destinazione del programma. I dati di
 lavoro (cartelle collegate, numerazione, pacchetto, ultimo inviato, copia di riserva) stanno nella
 «cartella dei dati», che dal programma si può spostare, anche su un'unità di rete: i dati vengono

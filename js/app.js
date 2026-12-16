@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.17.0',
+    versione: '0.18.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -191,37 +191,18 @@
   })();
   var STATI_AREA = [['attivo', 'ATTIVO'], ['scoperto', 'SCOPERTO'], ['nonprevisto', 'NON PREVISTO']];
   function giornoAree() { return pianoAttivo() ? giornoSel : oggi(); }
-  function piatto(v) { return ' ' + String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim() + ' '; }
-  // a quale area appartiene una postazione del piano: scelta a mano, altrimenti proposta dal nome
+  function piatto(v) { return Luoghi.piatto(v); }
+  // a quale area appartiene una postazione del piano: scelta a mano, altrimenti proposta dal nome (regole condivise con il PC: js/luoghi.js)
   function areaProposta(l) {
     if (ha(autoArea, l)) return autoArea[l];
-    var n = piatto(l), meglio = '', lung = 0;
-    areeLista.forEach(function (a) {
-      var c = [a.nome], k = a.codice.replace(/^[A-Z]+-/, '');
-      if (a.nelPiano) c.push(a.nelPiano);
-      if (a.tipo === 'padiglione') c.push('PAD ' + a.codice, 'PAD' + a.codice, a.codice);
-      if (a.tipo === 'garitta') c.push('CANCELLO ' + k, 'TORNELLO ' + k, 'VARCO ' + k);
-      if (a.tipo === 'parcheggio') c.push(a.nome.replace(/(\D) (\d)/g, '$1$2'), a.nome.replace(/^Parcheggio/i, 'P'), a.nome.replace(/^Parcheggio/i, 'P').replace(/(\D) (\d)/g, '$1$2'));
-      c.forEach(function (v) { v = piatto(v); if (v.length > lung && n.indexOf(v) >= 0) { meglio = a.codice; lung = v.length; } });
-    });
-    autoArea[l] = meglio;
-    return meglio;
+    return (autoArea[l] = Luoghi.areaProposta(l, areeLista));
   }
   function areaDi(l) {
     var pos = ha(posizioni, l) ? posizioni[l] : null;
     if (pos && typeof pos.area === 'string' && pos.area) return ha(areaPer, pos.area) ? pos.area : '';
     return areaProposta(l);
   }
-  function servizioProposto(l) {
-    var n = piatto(l);
-    if (/ (PARCHEGGI\w*|PARK\w*) /.test(n)) return 'parcheggio';
-    if (/ GUARDAROB\w* /.test(n)) return 'guardaroba';
-    if (/ (BIGLIETT\w*|CASS[AE]) /.test(n)) return 'biglietteria';
-    if (/ (INFO\w*|ACCOGLIENZ\w*|HOSTESS|ACCREDIT\w*) /.test(n)) return 'accoglienza';
-    if (/ (CANCELL\w*|TORNELL\w*|SATE|CONTROLL\w*|GARITT\w*|VARC\w*|VIALE) /.test(n)) return 'controlli';
-    var a = areaProposta(l);
-    return (a && areaPer[a].servizi.length === 1) ? areaPer[a].servizi[0] : '';
-  }
+  function servizioProposto(l) { return Luoghi.servizioProposto(l, areeLista, areaProposta(l)); }
   function servizioLuogo(l) {
     var pos = ha(posizioni, l) ? posizioni[l] : null;
     return (pos && typeof pos.servizio === 'string' && ha(SERVIZIO, pos.servizio)) ? pos.servizio : servizioProposto(l);

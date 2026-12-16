@@ -2,8 +2,9 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
 <title>GIS Fiera Ufficio</title>
+<link rel="stylesheet" href="../risorse/leaflet/leaflet.css">
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
@@ -23,6 +24,29 @@
     <div class="azioni"><button id="fermo-riprova" class="act" type="button">Riprova</button><button id="fermo-forza" class="act sec" type="button" hidden>Usa il programma qui</button><button id="fermo-locale" class="act sec" type="button" hidden>Torna alla cartella dei dati su questo PC</button></div>
   </section>
   <div id="lavoro">
+  <nav class="schede" role="tablist" aria-label="Viste">
+    <button id="tab-pacc" role="tab" aria-selected="true" aria-controls="v-pacc" type="button">Pacchetto</button>
+    <button id="tab-ant" role="tab" aria-selected="false" aria-controls="v-ant" type="button">Anteprima</button>
+  </nav>
+  <div id="v-ant" role="tabpanel" hidden>
+    <section class="blocco">
+      <h2 class="sez">Anteprima: ciò che vedranno i telefoni</h2>
+      <p id="an-msg" class="chiave-msg quieto" role="status"></p>
+      <div class="an-com">
+        <button id="an-prima" class="act sec" type="button" aria-label="Giorno precedente">‹</button>
+        <span id="an-giorno" class="an-g"></span>
+        <button id="an-dopo" class="act sec" type="button" aria-label="Giorno successivo">›</button>
+        <label class="an-l">Servizio <select id="an-serv"></select></label>
+        <label class="an-c"><input id="an-nomi" type="checkbox"> Mostra i nominativi</label>
+      </div>
+      <div class="an-corpo">
+        <div id="an-mappa" aria-label="Mappa del quartiere con le aree"></div>
+        <aside id="an-lato" aria-live="polite"></aside>
+      </div>
+      <p class="nota">Stato delle aree: <b>attivo</b> se nel giorno ci sono turni per quel servizio, <b>non previsto</b> altrimenti («scoperto» si segna solo sul telefono). Le assegnazioni fatte qui entrano nel pacchetto, che viene rifatto e va inviato come sempre.</p>
+    </section>
+  </div>
+  <div id="v-pacc" role="tabpanel">
   <section class="blocco" aria-labelledby="t-pacc">
     <h2 id="t-pacc" class="sez">Pacchetto per i telefoni</h2>
     <p id="messaggio" class="chiave-msg" role="status"></p>
@@ -50,6 +74,7 @@
     <p class="nota"><span id="dati-stato"></span> <button id="btn-dati" class="lnk" type="button">Sposta la cartella dei dati</button> <button id="btn-dati-locale" class="lnk" type="button" hidden>Riporta su questo PC</button> <button id="btn-dati-apri" class="lnk" type="button">Apri</button></p>
     <p id="piede" class="nota"></p>
   </section>
+  </div>
   </div>
 </main>
 
@@ -87,6 +112,8 @@
     <div class="azioni"><button id="di-ok" class="act" type="button">Ho inviato il pacchetto</button><button id="di-copia" class="act sec" type="button">Copia di nuovo il file</button><button id="di-file" class="act sec" type="button">Mostra il file</button><button class="act sec" data-chiudi type="button">Non ho inviato</button></div>
   </div>
 </div>
+<script src="../risorse/leaflet/leaflet.js"></script>
 <script src="ui.js"></script>
+<script src="anteprima.js"></script>
 </body>
 </html>

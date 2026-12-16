@@ -25,9 +25,18 @@ class Ufficio {
     this.dir = dir;
     this.Piano = require(path.join(risorse, 'js', 'piano.js'));
     this.Pacc = require(path.join(risorse, 'js', 'pacchetto.js'));
+    this.Luoghi = require(path.join(risorse, 'js', 'luoghi.js'));
+    this.risorse = risorse;
     const aree = JSON.parse(fs.readFileSync(path.join(risorse, 'data', 'aree.geojson'), 'utf8'));
     this.regole = { aree: {}, servizi: {}, limiti: this.Pacc.LIMITI };
-    aree.features.forEach((f) => { if (f.geometry && f.geometry.type === 'Point' && f.properties && typeof f.properties.codice === 'string') this.regole.aree[f.properties.codice] = 1; });
+    this.aree = [];
+    aree.features.forEach((f) => {
+      const p = f.properties || {};
+      if (!f.geometry || f.geometry.type !== 'Point' || typeof p.codice !== 'string' || typeof p.nome !== 'string') return;
+      this.regole.aree[p.codice] = 1;
+      this.aree.push({ codice: p.codice, nome: p.nome, tipo: String(p.tipo || ''), nelPiano: typeof p.nel_piano === 'string' ? p.nel_piano : '',
+                       servizi: Array.isArray(p.servizi) ? p.servizi.filter((x) => this.Pacc.SERVIZI.indexOf(x) >= 0) : [], lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
+    });
     this.Pacc.SERVIZI.forEach((s) => { this.regole.servizi[s] = 1; });
     fs.mkdirSync(dir, { recursive: true });
     this.fileStato = path.join(dir, 'stato.json');
@@ -39,6 +48,10 @@ class Ufficio {
     this.chiave = null;           // 32 byte, solo in memoria
     this.blocco = '';             // perche' il pacchetto non e' stato rifatto
     this.occupato = false;
+    // assegnazioni fatte dall'anteprima del programma (postazione -> area e servizio): entrano nel pacchetto e vincono sui file CSV
+    this.fileAssegna = path.join(dir, 'assegnazioni.json');
+    this.assegnazioni = {};
+    try { const o = JSON.parse(fs.readFileSync(this.fileAssegna, 'utf8')); if (o && typeof o === 'object' && !Array.isArray(o)) this.assegnazioni = o; } catch (_) { /* nessuna */ }
     this.daRifare = false;        // l'ultimo tentativo di scrivere il pacchetto e' fallito: si riprova al giro dopo
   }
 
@@ -220,6 +233,15 @@ class Ufficio {
         if (f.tipo === 'posizioni') Object.assign(posizioni, f.posizioni);
       }
     }
+    // le scelte fatte nel programma si sovrappongono a quelle dei file, campo per campo
+    Object.keys(this.assegnazioni).forEach((l) => {
+      const a = this.assegnazioni[l], base = Object.prototype.hasOwnProperty.call(posizioni, l) ? Object.assign({}, posizioni[l]) : {};
+      if (a.area && this.regole.aree[a.area]) base.area = a.area;
+      if (a.servizio && this.regole.servizi[a.servizio]) base.servizio = a.servizio;
+      if (a.fisso === false) { base.fisso = false; delete base.lat; delete base.lon; }
+      if (typeof base.servizio !== 'string') base.servizio = '';
+      posizioni[l] = base;
+    });
     const troppe = [];
     Object.keys(brief).forEach((k) => { const d = brief[k]; d.file = (d.doc.length === 1 ? d.doc[0] : d.doc.length + ' documenti').slice(0, 80); delete d.doc; if (d.voci.length > 500) troppe.push(({ A: 'note evento', B: 'briefing controlli', I: 'info base' }[k] || k) + ' (' + d.voci.length + ')'); });
     // lo stesso turno (postazione, giorno, ora, nominativo) in due file diversi = piano caricato due volte
@@ -303,6 +325,45 @@ class Ufficio {
     const f = quale === 'riserva' ? F_RISERVA : (quale === 'inviato' ? F_INVIATO : F_CORRENTE);
     if (!fs.existsSync(this.percorso(f))) throw new Error('Questa copia non esiste ancora.');
     fs.copyFileSync(this.percorso(f), dest);
+  }
+
+  /** Assegna (o toglie, con area e servizio vuoti) area e servizio a una postazione. Il pacchetto andra' rifatto. */
+  assegna(luogo, scelta) {
+    const l = this.Piano.pulisci(luogo); if (!l || l === '__PROTO__' || l === 'CONSTRUCTOR' || l === 'PROTOTYPE') throw new Error('Postazione non valida.');
+    const area = scelta && this.regole.aree[scelta.area] ? scelta.area : '', servizio = scelta && this.regole.servizi[scelta.servizio] ? scelta.servizio : '';
+    const senza = !!(scelta && scelta.senzaPunto);
+    if (!area && !servizio && !senza) delete this.assegnazioni[l];
+    else { this.assegnazioni[l] = { area, servizio }; if (senza) this.assegnazioni[l].fisso = false; }
+    const tmp = this.fileAssegna + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.assegnazioni, null, 1)); fs.renameSync(tmp, this.fileAssegna);
+    this.daRifare = true;
+  }
+
+  /**
+   * Anteprima di cio' che i telefoni mostreranno con il contenuto attuale delle cartelle: postazioni (nome interpretato
+   * sull'insieme dei piani, come sul telefono), area e servizio di ciascuna, turni per giorno. I nominativi solo se richiesti.
+   */
+  anteprima(conNomi) {
+    const k = this.contenuto(), ev = {}, tutti = [];
+    k.piani.forEach((p) => { p.turni.forEach((t) => tutti.push(t)); (p.eventi || []).forEach((e) => { ev[e] = 1; }); });
+    const I = this.Piano.interpreta(tutti.map((t) => t.a), Object.keys(ev)), luoghi = {}, giorni = {};
+    const perGiorno = {};
+    tutti.forEach((t) => {
+      const l = I.luogo[t.a] || t.a; giorni[t.g] = 1;
+      if (!luoghi[l]) {
+        const pos = Object.prototype.hasOwnProperty.call(k.posizioni, l) ? k.posizioni[l] : null, pa = this.Luoghi.areaProposta(l, this.aree);
+        const area = pos && pos.area ? pos.area : pa;
+        luoghi[l] = { area, servizio: (pos && pos.servizio) || this.Luoghi.servizioProposto(l, this.aree, pa), areaProposta: pa, servizioProposto: this.Luoghi.servizioProposto(l, this.aree, pa),
+                      aMano: !!(pos && (pos.area || pos.servizio)), nelProgramma: Object.prototype.hasOwnProperty.call(this.assegnazioni, l), senzaPunto: !!(pos && pos.fisso === false), zona: t.z || '', giorni: {} };
+      }
+      luoghi[l].giorni[t.g] = 1;
+      const r = { l, da: t.da, al: t.al, vuoto: !t.n, nt: t.nt || '' }; if (conNomi) r.n = t.n;
+      (perGiorno[t.g] || (perGiorno[t.g] = [])).push(r);
+    });
+    Object.keys(luoghi).forEach((l) => { luoghi[l].giorni = Object.keys(luoghi[l].giorni).length; });
+    let pad = { type: 'FeatureCollection', features: [] };
+    try { pad = JSON.parse(fs.readFileSync(path.join(this.risorse, 'data', 'padiglioni.geojson'), 'utf8')); } catch (_) { /* senza sagome */ }
+    return { giorni: Object.keys(giorni).sort(), luoghi, turni: perGiorno, aree: this.aree, padiglioni: pad, conNomi: !!conNomi, servizi: this.Pacc.SERVIZI,
+             pronta: this.stato.cartelle.length > 0 && this.stato.cartelle.every((c) => { const x = this.letture[c.percorso]; return x && x.ok; }) };
   }
 
   /** Quadro completo per l'interfaccia (senza nominativi). */

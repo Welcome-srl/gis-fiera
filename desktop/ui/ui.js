@@ -179,5 +179,6 @@
     if (r.cambiate && r.cambiate.length) avviso(r.cambiate.join(', ') + (r.cambiate.length === 1 ? ': cartella cambiata' : ': cartelle cambiate') + (r.blocco ? ' — ' + r.blocco : (r.rifatto ? ' — pacchetto rifatto, da inviare quando il lavoro è finito.' : ' — contenuto invariato.')));
     U.quadro().then(disegna);
   });
+  document.addEventListener('gis-quadro', function (e) { if (e.detail) disegna(e.detail); });
   U.quadro().then(disegna);
 })();

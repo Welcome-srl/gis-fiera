@@ -2,7 +2,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const su = path.join(__dirname, '..'), giu = path.join(__dirname, 'risorse');
-const copie = [['js/piano.js', 'js/piano.js'], ['js/pacchetto.js', 'js/pacchetto.js'], ['data/aree.geojson', 'data/aree.geojson'],
+const copie = [['js/piano.js', 'js/piano.js'], ['js/pacchetto.js', 'js/pacchetto.js'], ['js/luoghi.js', 'js/luoghi.js'], ['data/padiglioni.geojson', 'data/padiglioni.geojson'],
+  ['vendor/leaflet/leaflet.js', 'leaflet/leaflet.js'], ['vendor/leaflet/leaflet.css', 'leaflet/leaflet.css'], ['vendor/leaflet/LICENSE', 'leaflet/LICENSE'], ['data/aree.geojson', 'data/aree.geojson'],
   ['icons/logo-welcome.png', 'logo-welcome.png'], ['icons/icon-512.png', 'icona.png'],
   ['fonts/josefin-sans-latin-400-normal.woff2', 'fonts/josefin-400.woff2'], ['fonts/josefin-sans-latin-600-normal.woff2', 'fonts/josefin-600.woff2'], ['fonts/josefin-sans-latin-700-normal.woff2', 'fonts/josefin-700.woff2'],
   ['fonts/lato-latin-400-normal.woff2', 'fonts/lato-400.woff2'], ['fonts/lato-latin-700-normal.woff2', 'fonts/lato-700.woff2']];
