@@ -16,6 +16,13 @@
 </header>
 
 <main>
+  <section id="fermo" class="blocco" hidden aria-live="polite">
+    <h2 class="sez">Programma fermo</h2>
+    <p id="fermo-msg" class="chiave-msg fermo"></p>
+    <p id="fermo-nota" class="nota"></p>
+    <div class="azioni"><button id="fermo-riprova" class="act" type="button">Riprova</button><button id="fermo-forza" class="act sec" type="button" hidden>Usa il programma qui</button><button id="fermo-locale" class="act sec" type="button" hidden>Torna alla cartella dei dati su questo PC</button></div>
+  </section>
+  <div id="lavoro">
   <section class="blocco" aria-labelledby="t-pacc">
     <h2 id="t-pacc" class="sez">Pacchetto per i telefoni</h2>
     <p id="messaggio" class="chiave-msg" role="status"></p>
@@ -40,8 +47,10 @@
     <h2 id="t-avv" class="sez">Avvisi</h2>
     <ul id="avvisi" class="avvisi"><li class="vuoto">Nessun avviso in questa sessione.</li></ul>
     <p class="nota"><span id="avvio-stato"></span> <button id="btn-avvio" class="lnk" type="button" hidden></button></p>
+    <p class="nota"><span id="dati-stato"></span> <button id="btn-dati" class="lnk" type="button">Sposta la cartella dei dati</button> <button id="btn-dati-locale" class="lnk" type="button" hidden>Riporta su questo PC</button> <button id="btn-dati-apri" class="lnk" type="button">Apri</button></p>
     <p id="piede" class="nota"></p>
   </section>
+  </div>
 </main>
 
 <div id="velo" class="velo" hidden>
@@ -55,11 +64,11 @@
 
   <div id="d-chiave" class="fin stretta" role="dialog" aria-modal="true" aria-labelledby="dk-t" hidden>
     <h3 id="dk-t" class="sez">Chiave dei pacchetti</h3>
-    <p class="nota">Una frase di almeno 12 caratteri, scelta dall'ufficio. La stessa frase va inserita una volta su ogni telefono. Il programma non la conserva: tiene solo la chiave ricavata, protetta dal tuo account Windows. Se la cambi, tutti i telefoni dovranno inserire quella nuova.</p>
+    <p id="dk-nota" class="nota"></p>
     <label class="campo">Frase<input id="dk-1" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label>
     <label class="campo">Ripeti la frase<input id="dk-2" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label>
     <p id="dk-msg" class="err" role="alert"></p>
-    <div class="azioni"><button id="dk-ok" class="act" type="button">Imposta la chiave</button><button class="act sec" data-chiudi type="button">Annulla</button></div>
+    <div class="azioni"><button id="dk-ok" class="act" type="button">Imposta la chiave</button><button id="dk-modo" class="act sec" type="button" hidden></button><button class="act sec" data-chiudi type="button">Annulla</button></div>
   </div>
 
   <div id="d-riep" class="fin" role="dialog" aria-modal="true" aria-labelledby="dr-t" hidden>

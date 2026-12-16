@@ -199,7 +199,17 @@ Il programma si compila su GitHub (`.github/workflows/desktop.yml`) e si scarica
 amministratore, crea il collegamento sul desktop e nel menu Start e parte insieme a Windows ridotto a
 icona (si disattiva dal programma). Installare una versione nuova aggiorna quella presente; cartelle
 collegate, chiave e pacchetti stanno in `%APPDATA%\GIS Fiera Ufficio\dati` e restano. Non è firmato:
-all'installazione Windows chiede conferma. Prova del nucleo con dati
+all'installazione Windows chiede conferma.
+
+**Dove stanno le cose.** L'installazione chiede la cartella di destinazione del programma. I dati di
+lavoro (cartelle collegate, numerazione, pacchetto, ultimo inviato, copia di riserva) stanno nella
+«cartella dei dati», che dal programma si può spostare, anche su un'unità di rete: i dati vengono
+copiati e quelli di prima restano dov'erano. La **chiave non viaggia con i dati**: resta nelle
+impostazioni del PC (`%APPDATA%\GIS Fiera Ufficio\impostazioni.json`), protetta dall'account Windows;
+su un altro PC, o con un altro utente, si reinserisce la stessa frase e il programma controlla che dia
+la stessa impronta. Sulla stessa cartella dei dati lavora **un PC alla volta**: un secondo PC si ferma
+e dice chi la sta usando. Se la cartella non è raggiungibile (unità scollegata) il programma si ferma
+e riparte da solo quando torna. Prova del nucleo con dati
 finti: `cd desktop && node prepara.js && node prova-nucleo.js`.
 
 ## Segnalazioni con foto

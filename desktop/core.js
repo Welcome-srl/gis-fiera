@@ -50,11 +50,23 @@ class Ufficio {
   percorso(f) { return path.join(this.dir, f); }
 
   // ------------------------------------------------------------ chiave
-  /** Chiave nuova: sale nuovo (casuale, per questa installazione), scritto poi in testa a ogni pacchetto. */
-  async impostaChiaveDaFrase(frase) {
+  /**
+   * nuova = true: chiave nuova, con un sale nuovo (casuale) che verra' scritto in testa a ogni pacchetto.
+   * nuova = false: la frase gia' in uso viene reinserita (altro PC, altro utente): stesso sale, e deve dare la stessa impronta.
+   */
+  async impostaChiaveDaFrase(frase, nuova) {
+    if (nuova === false) {
+      const sale = this.sale(); if (!sale) throw new Error('Non c\'è ancora una chiave in uso: impostane una nuova.');
+      const prima = this.chiave;
+      this.chiave = await this.Pacc.chiaveDa(frase, sale);
+      const attesa = this.stato.improntaChiave || (this.stato.corrente && this.stato.corrente.chiave) || '';
+      if (attesa && this.impronta() !== attesa) { this.chiave = prima; throw new Error('La frase non è quella in uso (impronta attesa ' + attesa + '). Controlla maiuscole e spazi.'); }
+      this.stato.improntaChiave = this.impronta(); this.salva();
+      return this.chiave;
+    }
     const sale = this.Pacc.nuovoSale();
     const k = await this.Pacc.chiaveDa(frase, sale);
-    this.chiave = k; this.stato.sale = Buffer.from(sale).toString('base64'); this.salva();
+    this.chiave = k; this.stato.sale = Buffer.from(sale).toString('base64'); this.stato.improntaChiave = this.impronta(); this.salva();
     return this.chiave;
   }
   sale() { try { const b = Buffer.from(this.stato.sale || '', 'base64'); return b.length === 16 ? new Uint8Array(b) : null; } catch (_) { return null; } }
@@ -298,6 +310,7 @@ class Ufficio {
     const k = this.contenuto();
     return {
       chiave: !!this.chiave, impronta: this.impronta(), blocco: this.blocco,
+      chiaveDaReinserire: !this.chiave && !!this.sale(), improntaAttesa: this.stato.improntaChiave || (this.stato.corrente && this.stato.corrente.chiave) || '',
       cartelle: this.stato.cartelle.map((c, i) => {
         const l = this.letture[c.percorso] || null;
         return { i, reparto: c.reparto, percorso: c.percorso, pronto: !!c.pronto, letto: l ? l.letto : 0, ok: l ? l.ok : false, vuota: l ? !!l.vuota : false, errore: l ? l.errore : '',

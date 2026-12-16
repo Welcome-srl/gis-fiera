@@ -16,12 +16,24 @@
 
   function disegna(q) {
     Q = q;
-    $('chiave-stato').textContent = q.chiave ? 'Chiave impostata · impronta ' + q.impronta : 'Chiave non impostata';
-    $('btn-chiave').textContent = q.chiave ? 'Cambia chiave' : 'Imposta chiave';
+    // cartella dei dati non raggiungibile, oppure programma aperto su un altro PC: il lavoro si ferma
+    var fermo = !!q.senzaDati || !!q.occupatoDa;
+    $('fermo').hidden = !fermo; $('lavoro').hidden = fermo;
+    if (fermo) {
+      $('fermo-msg').textContent = q.occupatoDa ? 'Il programma è già aperto sul PC ' + q.occupatoDa.pc + ' (utente ' + q.occupatoDa.utente + ').' : 'La cartella dei dati non è raggiungibile.';
+      $('fermo-nota').textContent = q.occupatoDa ? 'Sulla stessa cartella dei dati (' + q.cartellaDati + ') lavora un PC alla volta, per non sovrascrivere pacchetti e numerazione. Chiudi il programma sull\'altro PC, poi Riprova. Se l\'altro PC è spento o bloccato, puoi prendere il controllo qui.'
+                                                : (q.erroreDati || '') + ' Se è su un\'unità di rete, controlla che sia collegata; il programma riprova da solo ogni 15 secondi.';
+      $('fermo-forza').hidden = !q.occupatoDa; $('fermo-locale').hidden = !q.senzaDati || q.datiLocale;
+      $('chiave-stato').textContent = '';
+      return;
+    }
+    $('chiave-stato').textContent = q.chiave ? 'Chiave impostata · impronta ' + q.impronta : (q.chiaveDaReinserire ? 'Chiave da reinserire su questo PC' : 'Chiave non impostata');
+    $('btn-chiave').textContent = q.chiave ? 'Cambia chiave' : (q.chiaveDaReinserire ? 'Reinserisci chiave' : 'Imposta chiave');
     // il messaggio chiave
     var m = $('messaggio'), d = $('dettaglio'), c = q.corrente;
     m.className = 'chiave-msg';
-    if (!q.chiave) { m.textContent = 'Imposta la chiave dei pacchetti per cominciare.'; m.classList.add('quieto'); d.textContent = 'Senza chiave il pacchetto non viene preparato.'; }
+    if (!q.chiave && q.chiaveDaReinserire) { m.textContent = 'Reinserisci su questo PC la chiave in uso.'; m.classList.add('quieto'); d.textContent = 'I dati di lavoro ci sono già; la chiave non viaggia con loro e va inserita una volta su ogni PC e per ogni utente. Impronta attesa: ' + (q.improntaAttesa || '—') + '.'; }
+    else if (!q.chiave) { m.textContent = 'Imposta la chiave dei pacchetti per cominciare.'; m.classList.add('quieto'); d.textContent = 'Senza chiave il pacchetto non viene preparato.'; }
     else if (!q.cartelle.length) { m.textContent = 'Collega almeno una cartella.'; m.classList.add('quieto'); d.textContent = ''; }
     else if (q.blocco) { m.textContent = q.blocco; m.classList.add('fermo'); d.textContent = c ? 'L\'ultimo pacchetto preparato resta il n. ' + c.numero + ' del ' + quando(c.creato) + '.' : ''; }
     else if (q.daInviare) {
@@ -57,6 +69,8 @@
     for (var i = q.cartelle.length; i < q.slot; i++) box.appendChild(el('div', 'slot-vuoto', 'Slot ' + (i + 1) + ' libero'));
     $('avvio-stato').textContent = q.installato ? 'Avvio insieme a Windows: ' + (q.avvioAuto ? 'attivo (il programma parte ridotto a icona).' : 'non attivo.') : 'Versione non installata: l\'avvio insieme a Windows non è disponibile.';
     $('btn-avvio').hidden = !q.installato; $('btn-avvio').textContent = q.avvioAuto ? 'Disattiva' : 'Attiva';
+    $('dati-stato').textContent = 'Cartella dei dati: ' + q.cartellaDati + (q.datiLocale ? ' (su questo PC).' : '.');
+    $('btn-dati-locale').hidden = !!q.datiLocale;
     $('piede').textContent = 'Versione ' + (q.versione || '') + ' · le cartelle vengono controllate ogni 15 secondi finché il programma resta aperto.';
   }
 
@@ -87,16 +101,39 @@
       function (e) { $('dc-ok').disabled = false; $('dc-msg').textContent = String(e.message || e); });
   });
 
-  $('btn-chiave').addEventListener('click', function () { $('dk-1').value = ''; $('dk-2').value = ''; $('dk-msg').textContent = Q.inviato ? 'Attenzione: cambiando la chiave i telefoni non apriranno i pacchetti nuovi finché non inseriscono quella nuova.' : ''; apri('d-chiave'); });
+  var chiaveNuova = true;
+  function modoChiave(nuova) {
+    chiaveNuova = nuova;
+    $('dk-t').textContent = nuova ? 'Chiave nuova' : 'Reinserisci la chiave in uso';
+    $('dk-nota').textContent = nuova
+      ? 'Una frase di almeno 12 caratteri, scelta dall\'ufficio. La stessa frase va inserita una volta su ogni telefono. Il programma non la conserva: tiene solo la chiave ricavata, su questo PC, protetta dal tuo account Windows.' + (Q.chiave || Q.chiaveDaReinserire ? ' ATTENZIONE: è una chiave nuova, tutti i telefoni e gli altri PC dovranno inserirla di nuovo.' : '')
+      : 'Scrivi la frase già scelta dall\'ufficio. Il programma controlla che dia la stessa impronta della chiave in uso (' + (Q.improntaAttesa || '—') + '): telefoni e pacchetti restano validi.';
+    $('dk-ok').textContent = nuova ? 'Imposta la chiave nuova' : 'Conferma la chiave';
+    $('dk-modo').hidden = !Q.chiaveDaReinserire; $('dk-modo').textContent = nuova ? 'Reinserisci quella in uso' : 'Imposta una chiave nuova';
+    $('dk-msg').textContent = '';
+  }
+  $('dk-modo').addEventListener('click', function () { modoChiave(!chiaveNuova); });
+  $('btn-chiave').addEventListener('click', function () { $('dk-1').value = ''; $('dk-2').value = ''; modoChiave(!Q.chiaveDaReinserire); apri('d-chiave'); });
   $('dk-ok').addEventListener('click', function () {
     var a = $('dk-1').value, b = $('dk-2').value;
     if (a.trim().length < 12) { $('dk-msg').textContent = 'La frase deve avere almeno 12 caratteri.'; return; }
     if (a !== b) { $('dk-msg').textContent = 'Le due frasi non coincidono.'; return; }
     $('dk-ok').disabled = true;
-    U.impostaChiave(a).then(function (q) { $('dk-ok').disabled = false; $('dk-1').value = ''; $('dk-2').value = ''; chiudi(); disegna(q); avviso('Chiave impostata. Impronta ' + q.impronta + ': dopo il primo pacchetto, ogni telefono mostra la stessa impronta nel Menu.'); },
+    U.impostaChiave(a, chiaveNuova).then(function (q) { $('dk-ok').disabled = false; $('dk-1').value = ''; $('dk-2').value = ''; chiudi(); disegna(q); avviso((chiaveNuova ? 'Chiave nuova impostata.' : 'Chiave reinserita su questo PC.') + ' Impronta ' + q.impronta + ': ogni telefono mostra la stessa nel Menu dopo il primo pacchetto.'); },
       function (e) { $('dk-ok').disabled = false; $('dk-msg').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': Error: /, ''); });
   });
 
+  function pulito(e) { return String(e.message || e).replace(/^Error invoking remote method '[^']+': Error: /, ''); }
+  function sposta(dove) {
+    U.spostaDati(dove).then(function (r) { if (r && r.messaggio) avviso(r.messaggio); else if (r && r.fatto) avviso('Cartella dei dati: ' + r.cartella + (r.usatiEsistenti ? ' (usati i dati già presenti lì).' : ' (dati copiati; quelli di prima restano dove erano).') + ' Il programma si riavvia.'); },
+      function (e) { avviso('Cartella dei dati non spostata: ' + pulito(e)); });
+  }
+  $('btn-dati').addEventListener('click', function () { sposta(''); });
+  $('btn-dati-locale').addEventListener('click', function () { sposta('locale'); });
+  $('fermo-locale').addEventListener('click', function () { sposta('locale'); });
+  $('btn-dati-apri').addEventListener('click', function () { U.mostra('dati'); });
+  $('fermo-riprova').addEventListener('click', function () { U.controlla().then(disegna); });
+  $('fermo-forza').addEventListener('click', function () { U.forzaBlocco().then(disegna); });
   $('btn-avvio').addEventListener('click', function () { U.avvio(!Q.avvioAuto).then(disegna); });
   $('btn-rileggi').addEventListener('click', function () { $('btn-rileggi').disabled = true; U.controlla().then(function (q) { $('btn-rileggi').disabled = false; disegna(q); }); });
   $('btn-invia').addEventListener('click', function () {
