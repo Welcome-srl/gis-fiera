@@ -55,13 +55,53 @@ const ok = (c, m) => { console.log((c ? '  ok  ' : '  NO  ') + m); if (!c) falli
   const bytes = new Uint8Array(fs.readFileSync(f)), o = await u.Pacc.apri(bytes, u.chiave);
   ok(o.piani.length === 2 && o.briefing.A.voci[0].x === 'Riga uno\nriga due' && o.briefing.B.voci[0].t === 'Lunedì' && o.posizioni['SATE SUD'].area === 'HALL-SUD', 'il pacchetto si riapre con la chiave e contiene tutto');
   ok(!fs.readFileSync(f).toString('latin1').includes('FINTO UNO'), 'nel file non ci sono nomi in chiaro');
-  let no = ''; try { await u.Pacc.apri(bytes, await u.Pacc.chiaveDa('un\'altra frase')); } catch (e) { no = e.chiave ? 'si' : ''; } ok(no === 'si', 'con la chiave sbagliata non si apre');
+  let no = ''; try { await u.Pacc.apri(bytes, await u.Pacc.chiaveDa('un\'altra frase 99', u.sale())); } catch (e) { no = e.chiave ? 'si' : ''; } ok(no === 'si', 'con la chiave sbagliata non si apre');
   fs.writeFileSync(path.join(b, 'rotto.xlsx'), 'non sono un excel'); const n = u.stato.corrente.numero;
   r = await u.controlla(); ok(!r.rifatto && u.stato.corrente.numero === n && /Da sistemare/.test(u.blocco), 'file illeggibile: il pacchetto resta quello di prima');
   fs.unlinkSync(path.join(b, 'rotto.xlsx')); fs.writeFileSync(path.join(a, 'briefing.csv'), 'DATA;TITOLO;TESTO\r\n15/12/2026;Nuovo;Testo\r\n');
-  r = await u.controlla(); u.segnaPronto(0, true); u.segnaPronto(1, true); u.segnaInviato();
+  r = await u.controlla(); u.segnaPronto(0, true); u.segnaPronto(1, true); u.preparaInvio(path.join(dati, 'invio')); u.segnaInviato();
   ok(u.stato.riserva && u.stato.riserva.numero === n && u.stato.inviato.numero > n, 'secondo invio: la riserva è il pacchetto inviato prima');
   ok(!/FINTO|frase di prova/.test(fs.readFileSync(path.join(dati, 'stato.json'), 'utf8')), 'nello stato salvato non ci sono nomi né frase');
+  // --- rilievi dell'audit ---
+  // P1: una cartella cambia tra "Apri WhatsApp" e "Ho inviato": si registra il pacchetto consegnato, non quello nuovo
+  fs.writeFileSync(path.join(a, 'briefing.csv'), 'DATA;TITOLO;TESTO\r\n15/12/2026;Terzo;Testo tre\r\n');
+  await u.controlla(); u.segnaPronto(0, true); u.segnaPronto(1, true);
+  const nInvio = u.stato.corrente.numero; u.preparaInvio(path.join(dati, 'invio'));
+  fs.writeFileSync(path.join(a, 'briefing.csv'), 'DATA;TITOLO;TESTO\r\n15/12/2026;Quarto;Testo quattro\r\n');
+  await u.controlla(); u.segnaInviato();
+  ok(u.stato.inviato.numero === nInvio && u.stato.corrente.numero === nInvio + 1 && u.daInviare(), 'modifica durante l\'invio: registrato il n. ' + u.stato.inviato.numero + ', il n. ' + u.stato.corrente.numero + ' resta da inviare');
+  const sui = await u.Pacc.apri(new Uint8Array(fs.readFileSync(path.join(dati, 'pacchetto-sui-telefoni.gisfiera'))), u.chiave);
+  ok(sui.numero === nInvio && sui.briefing.B.voci[0].t === 'Terzo' && sui.reparti.join() === 'Controlli,Accoglienza', '«sui telefoni» contiene davvero il pacchetto consegnato, con l\'elenco dei reparti');
+  // P3: cartella vuota
+  const v = mk('Vuota'); u.impostaCartelle([{ reparto: 'Controlli', percorso: a }, { reparto: 'Accoglienza', percorso: b }, { reparto: 'Vuota', percorso: v }]);
+  await u.controlla(); u.segnaPronto(0, true); u.segnaPronto(1, true); u.segnaPronto(2, true);
+  ok(!u.stato.cartelle[2].pronto && /Cartella senza file: Vuota/.test(u.motivoNonInviabile()), 'cartella vuota: non si segna pronta e ferma l\'invio');
+  fs.writeFileSync(path.join(v, 'vecchio.xls'), 'x'); await u.controlla();
+  ok(/Da sistemare: Vuota/.test(u.blocco) && /non letto/.test(u.quadro().cartelle[2].file[0].errore), 'file .xls segnalato, non ignorato');
+  u.impostaCartelle([{ reparto: 'Controlli', percorso: a }, { reparto: 'Accoglienza', percorso: b }]); await u.controlla(true);
+  // V2: lo stesso piano due volte
+  fs.copyFileSync(path.join(a, 'piano controlli.xlsx'), path.join(b, 'copia del piano.xlsx')); const nPrima = u.stato.corrente.numero;
+  r = await u.controlla(); ok(!r.rifatto && u.stato.corrente.numero === nPrima && /stessi turni/.test(u.blocco), 'stessi turni in due file: pacchetto fermo (' + u.blocco.slice(0, 70) + '…)');
+  fs.unlinkSync(path.join(b, 'copia del piano.xlsx')); await u.controlla();
+  // P2: cambio chiave e riavvio -> il pacchetto vecchio non resta inviabile
+  u.segnaPronto(0, true); u.segnaPronto(1, true); const vecchia = u.chiave, nK = u.stato.corrente.numero;
+  await u.impostaChiaveDaFrase('una frase tutta nuova'); const nuova = u.chiave;
+  const u3 = new Ufficio(dati, R); u3.impostaChiaveGrezza(nuova); r = await u3.controlla();
+  const dopo = new Uint8Array(fs.readFileSync(path.join(dati, 'pacchetto.gisfiera')));
+  let apre = false; try { await u3.Pacc.apri(dopo, nuova); apre = true; } catch (_) { /* resta false */ }
+  let apreVecchia = false; try { await u3.Pacc.apri(dopo, vecchia); apreVecchia = true; } catch (_) { /* resta false */ }
+  ok(r.rifatto && u3.stato.corrente.numero > nK && apre && !apreVecchia, 'cambio chiave + riavvio: pacchetto rifatto con la chiave nuova');
+  // V1: errore di scrittura -> niente "tutto a posto", e si riprova
+  const vera = fs.writeFileSync; let rotto = true;
+  fs.writeFileSync = function (f) { if (rotto && String(f).endsWith('pacchetto.gisfiera.tmp')) { const e = new Error('disco pieno'); e.code = 'ENOSPC'; throw e; } return vera.apply(fs, arguments); };
+  fs.writeFileSync(path.join(a, 'briefing.csv'), 'DATA;TITOLO;TESTO\r\n15/12/2026;Quinto;Testo cinque\r\n'); const nE = u3.stato.corrente.numero;
+  r = await u3.controlla(); ok(!r.rifatto && /non si è potuto scrivere/.test(u3.blocco) && u3.motivoNonInviabile() !== '', 'errore di scrittura: invio fermo e avviso');
+  rotto = false; r = await u3.controlla(); fs.writeFileSync = vera;
+  ok(r.rifatto && u3.stato.corrente.numero === nE + 1 && u3.blocco === '', 'al giro dopo il pacchetto viene riscritto da solo');
+  // V7/V6: date impossibili e illeggibili
+  fs.writeFileSync(path.join(a, 'briefing.csv'), 'DATA;TITOLO;TESTO\r\n31/02/2026;Impossibile;x\r\nboh;Illeggibile;y\r\n15/12/2026;Buona;z\r\n'); await u3.controlla();
+  const fb = u3.quadro().cartelle[0].file.find((f) => f.nome === 'briefing.csv');
+  ok(/briefing controlli: 1/.test(fb.dettaglio) && /2 righe scartate/.test(fb.dettaglio), 'date impossibili o illeggibili: righe scartate e dichiarate (' + fb.dettaglio + ')');
   fs.rmSync(base, { recursive: true, force: true });
   console.log(fallite ? 'FALLITE: ' + fallite : 'TUTTO OK'); process.exit(fallite ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

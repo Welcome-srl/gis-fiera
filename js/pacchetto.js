@@ -2,34 +2,58 @@
  * Lo stesso codice gira nell'app (telefono) e nel programma d'ufficio (PC):
  * cosi' quello che il PC chiude, il telefono lo apre nello stesso identico modo.
  *
- * Pacchetto: "GISFIERA1\n" + 12 byte casuali + AES-256-GCM( gzip( JSON ) ).
- * La chiave si ricava dalla frase scelta dall'ufficio (PBKDF2-SHA256, 210.000 giri).
+ * Pacchetto (formato 2): "GISFIERA2\n" + 16 byte di sale + 12 byte casuali + AES-256-GCM( gzip( JSON ) ).
+ * La chiave si ricava dalla frase scelta dall'ufficio con PBKDF2-HMAC-SHA256, 600.000 giri (valore indicato
+ * da OWASP per questa funzione) e un sale casuale generato dal PC quando si imposta la chiave e scritto
+ * in chiaro in testa al pacchetto: il telefono lo legge da li'.
  * Senza la chiave il pacchetto non si apre e ogni modifica viene rilevata.
  */
 (function (root) {
   'use strict';
   var Piano = (typeof module !== 'undefined' && module.exports) ? require('./piano.js') : root.Piano;
   var C = (typeof crypto !== 'undefined' && crypto.subtle) ? crypto : null;
-  var INIZIO = [71, 73, 83, 70, 73, 69, 82, 65, 49, 10];          // "GISFIERA1\n"
-  var SALE = 'gisfiera.pacchetto.v1', GIRI = 210000, MAX = 30 * 1024 * 1024;
+  var INIZIO = [71, 73, 83, 70, 73, 69, 82, 65, 50, 10];          // "GISFIERA2\n"
+  var SALE = 'gisfiera.pacchetto.v2|', GIRI = 600000, MAX = 30 * 1024 * 1024, NS = 16, MIN_FRASE = 12;
+  var TESTA = INIZIO.length + NS;                                  // intestazione + sale: autenticati insieme al contenuto
 
   function b64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
   function daB64(t) { var s = atob(String(t)), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
   function manca() { return C ? null : Promise.reject(new Error('Su questo dispositivo la cifratura non è disponibile.')); }
 
   function ePacchetto(bytes) {
-    if (!bytes || bytes.length < INIZIO.length + 12 + 16) return false;
+    if (!bytes || bytes.length < TESTA + 12 + 16) return false;
     for (var i = 0; i < INIZIO.length; i++) if (bytes[i] !== INIZIO[i]) return false;
     return true;
   }
+  /** Un pacchetto del formato precedente (non piu' accettato). */
+  function eVecchio(bytes) {
+    if (!bytes || bytes.length < 10) return false;
+    for (var i = 0; i < 8; i++) if (bytes[i] !== INIZIO[i]) return false;
+    return bytes[8] === 49 && bytes[9] === 10;
+  }
+  function nuovoSale() { return C.getRandomValues(new Uint8Array(NS)); }
+  /** Il sale scritto in testa a un pacchetto. */
+  function saleDi(bytes) { return ePacchetto(bytes) ? bytes.slice(INIZIO.length, TESTA) : null; }
+  /** Impronta breve della chiave (XXXX-XXXX): serve a confrontare PC e telefono, non a ricostruirla. */
+  function improntaDi(grezza) {
+    if (manca()) return manca();
+    var p = new TextEncoder().encode('gisfiera.impronta'), tutto = new Uint8Array(p.length + grezza.length);
+    tutto.set(p, 0); tutto.set(grezza, p.length);
+    return C.subtle.digest('SHA-256', tutto).then(function (h) {
+      var x = Array.prototype.map.call(new Uint8Array(h).slice(0, 4), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('').toUpperCase();
+      return x.slice(0, 4) + '-' + x.slice(4);
+    });
+  }
   /** Dalla frase alla chiave (32 byte). La frase non viene conservata da nessuna parte. */
-  function chiaveDa(frase) {
+  function chiaveDa(frase, sale) {
     if (manca()) return manca();
     frase = String(frase == null ? '' : frase).normalize('NFKC').trim();
-    if (frase.length < 8) return Promise.reject(new Error('La chiave deve avere almeno 8 caratteri.'));
-    var enc = new TextEncoder();
+    if (frase.length < MIN_FRASE) return Promise.reject(new Error('La chiave deve avere almeno ' + MIN_FRASE + ' caratteri.'));
+    if (!sale || sale.length !== NS) return Promise.reject(new Error('Manca il sale della chiave.'));
+    var enc = new TextEncoder(), pre = enc.encode(SALE), tutto = new Uint8Array(pre.length + NS);
+    tutto.set(pre, 0); tutto.set(sale, pre.length);
     return C.subtle.importKey('raw', enc.encode(frase), 'PBKDF2', false, ['deriveBits']).then(function (k) {
-      return C.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(SALE), iterations: GIRI }, k, 256);
+      return C.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tutto, iterations: GIRI }, k, 256);
     }).then(function (bits) { return new Uint8Array(bits); });
   }
   function aes(grezza, uso) { return C.subtle.importKey('raw', grezza, 'AES-GCM', false, [uso]); }
@@ -38,16 +62,18 @@
     return new Response(s).arrayBuffer().then(function (b) { return new Uint8Array(b); });
   }
   /** Chiude un oggetto in un pacchetto cifrato (Uint8Array). */
-  function chiudi(oggetto, grezza) {
+  function chiudi(oggetto, grezza, sale) {
     if (manca()) return manca();
+    if (!sale || sale.length !== NS) return Promise.reject(new Error('Manca il sale della chiave.'));
+    var testa = new Uint8Array(TESTA); testa.set(INIZIO, 0); testa.set(sale, INIZIO.length);
     var chiaro = new TextEncoder().encode(JSON.stringify(oggetto));
     return flusso(chiaro, CompressionStream, 'gzip').then(function (zip) {
       var iv = C.getRandomValues(new Uint8Array(12));
       return aes(grezza, 'encrypt').then(function (k) {
-        return C.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: new Uint8Array(INIZIO) }, k, zip);
+        return C.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: testa }, k, zip);
       }).then(function (cif) {
-        var out = new Uint8Array(INIZIO.length + 12 + cif.byteLength);
-        out.set(INIZIO, 0); out.set(iv, INIZIO.length); out.set(new Uint8Array(cif), INIZIO.length + 12);
+        var out = new Uint8Array(TESTA + 12 + cif.byteLength);
+        out.set(testa, 0); out.set(iv, TESTA); out.set(new Uint8Array(cif), TESTA + 12);
         return out;
       });
     });
@@ -55,11 +81,12 @@
   /** Apre un pacchetto. Rifiuta con err.chiave = true se la chiave non e' quella giusta (o il file e' alterato). */
   function apri(bytes, grezza) {
     if (manca()) return manca();
+    if (eVecchio(bytes)) return Promise.reject(new Error('Pacchetto di un formato precedente: va rifatto con il programma d\'ufficio aggiornato.'));
     if (!ePacchetto(bytes)) return Promise.reject(new Error('Il file non è un pacchetto GIS Fiera.'));
     if (bytes.length > MAX) return Promise.reject(new Error('Pacchetto troppo grande.'));
-    var iv = bytes.slice(INIZIO.length, INIZIO.length + 12), cif = bytes.slice(INIZIO.length + 12);
+    var iv = bytes.slice(TESTA, TESTA + 12), cif = bytes.slice(TESTA + 12);
     return aes(grezza, 'decrypt').then(function (k) {
-      return C.subtle.decrypt({ name: 'AES-GCM', iv: iv, additionalData: new Uint8Array(INIZIO) }, k, cif);
+      return C.subtle.decrypt({ name: 'AES-GCM', iv: iv, additionalData: bytes.slice(0, TESTA) }, k, cif);
     }).then(function (zip) { return flusso(new Uint8Array(zip), DecompressionStream, 'gzip'); }, function () {
       var e = new Error('La chiave non apre questo pacchetto.'); e.chiave = true; throw e;
     }).then(function (chiaro) {
@@ -105,9 +132,12 @@
     if (!righe || righe.length < 1) throw new Error('Il file è vuoto.');
     var H = righe[0].map(su), parti = {};
     if (H.indexOf('TESTO') < 0) throw new Error('Manca la colonna TESTO: usa il modello CSV della sezione.');
+    var scartate = 0;
+    function esci() { Object.defineProperty(parti, 'scartate', { value: scartate, enumerable: false }); return parti; }
     if (H.indexOf('SEZIONE') >= 0) {
-      Piano.briefingDaRighe(righe).voci.forEach(function (v) { (parti[v.s] || (parti[v.s] = [])).push(v); });
-      return parti;
+      var br = Piano.briefingDaRighe(righe); scartate = br.scartate;
+      br.voci.forEach(function (v) { (parti[v.s] || (parti[v.s] = [])).push(v); });
+      return esci();
     }
     var ca = H.indexOf('AREA'), cd = H.indexOf('DAL') >= 0 ? H.indexOf('DAL') : H.indexOf('DATA'), cl = H.indexOf('AL'), ct = H.indexOf('TITOLO'), cx = H.indexOf('TESTO');
     var s = forzata || (ca >= 0 ? 'A' : (cd >= 0 ? 'B' : 'I')), voci = [];
@@ -115,12 +145,12 @@
     righe.slice(1, 501).forEach(function (r) {
       var x = txt(r, cx, 4000), t = txt(r, ct, 120);
       if ((!x && !t) || /^ESEMPIO\b/i.test(t)) return;
-      var dal = cd >= 0 ? Piano.giornoDa(r[cd]) : '', al = cl >= 0 ? Piano.giornoDa(r[cl]) : '';
-      if (s === 'I') { dal = ''; al = ''; }
-      voci.push({ s: s, a: txt(r, ca, 60), dal: dal, al: al || dal, t: t, x: x });
+      var q = s === 'I' ? { dal: '', al: '' } : Piano.dateVoce(cd >= 0 ? r[cd] : '', cl >= 0 ? r[cl] : '');
+      if (!q) { scartate++; return; }
+      voci.push({ s: s, a: txt(r, ca, 60), dal: q.dal, al: q.al, t: t, x: x });
     });
     parti[s] = voci;
-    return parti;
+    return esci();
   }
   /**
    * Posizioni/assegnazioni delle postazioni da tabella (Postazione; Servizio; Area; Latitudine; Longitudine; Punto fisso).
@@ -146,7 +176,7 @@
     return { posizioni: out, righe: n };
   }
 
-  var api = { ePacchetto: ePacchetto, chiaveDa: chiaveDa, chiudi: chiudi, apri: apri, b64: b64, daB64: daB64,
+  var api = { ePacchetto: ePacchetto, eVecchio: eVecchio, nuovoSale: nuovoSale, saleDi: saleDi, improntaDi: improntaDi, MIN_FRASE: MIN_FRASE, chiaveDa: chiaveDa, chiudi: chiudi, apri: apri, b64: b64, daB64: daB64,
               decodifica: decodifica, righeCsv: righeCsv, tipoTabella: tipoTabella, briefingDaTabella: briefingDaTabella, posizioniDaTabella: posizioniDaTabella,
               SERVIZI: ['controlli', 'parcheggio', 'accoglienza', 'biglietteria', 'guardaroba', 'struttura'], LIMITI: [[44.062, 12.511], [44.082, 12.541]] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Pacchetto = api;

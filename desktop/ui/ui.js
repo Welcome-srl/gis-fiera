@@ -37,8 +37,8 @@
     q.cartelle.forEach(function (k) {
       var r = el('div', 'cart');
       r.appendChild(el('h3', null, k.reparto));
-      var st = el('div', 'stato'), ko = !k.ok;
-      st.appendChild(el('span', 'parola ' + (ko ? 'errore' : (k.pronto ? 'pronto' : '')), ko ? 'Da sistemare' : (k.pronto ? 'Pronto' : 'In lavorazione')));
+      var st = el('div', 'stato'), ko = !k.ok || k.vuota;
+      st.appendChild(el('span', 'parola ' + (ko ? 'errore' : (k.pronto ? 'pronto' : '')), !k.ok ? 'Da sistemare' : (k.vuota ? 'Vuota' : (k.pronto ? 'Pronto' : 'In lavorazione'))));
       var b = el('button', 'act' + (k.pronto ? ' sec' : ''), k.pronto ? 'Riporta in lavorazione' : 'Segna pronto'); b.type = 'button'; b.disabled = ko;
       b.addEventListener('click', function () { U.pronto(k.i, !k.pronto).then(disegna); });
       st.appendChild(b); r.appendChild(st);
@@ -88,10 +88,10 @@
   $('btn-chiave').addEventListener('click', function () { $('dk-1').value = ''; $('dk-2').value = ''; $('dk-msg').textContent = Q.inviato ? 'Attenzione: cambiando la chiave i telefoni non apriranno i pacchetti nuovi finché non inseriscono quella nuova.' : ''; apri('d-chiave'); });
   $('dk-ok').addEventListener('click', function () {
     var a = $('dk-1').value, b = $('dk-2').value;
-    if (a.trim().length < 8) { $('dk-msg').textContent = 'La frase deve avere almeno 8 caratteri.'; return; }
+    if (a.trim().length < 12) { $('dk-msg').textContent = 'La frase deve avere almeno 12 caratteri.'; return; }
     if (a !== b) { $('dk-msg').textContent = 'Le due frasi non coincidono.'; return; }
     $('dk-ok').disabled = true;
-    U.impostaChiave(a).then(function (q) { $('dk-ok').disabled = false; $('dk-1').value = ''; $('dk-2').value = ''; chiudi(); disegna(q); avviso('Chiave impostata. Impronta ' + q.impronta + ': deve essere la stessa frase su tutti i telefoni.'); },
+    U.impostaChiave(a).then(function (q) { $('dk-ok').disabled = false; $('dk-1').value = ''; $('dk-2').value = ''; chiudi(); disegna(q); avviso('Chiave impostata. Impronta ' + q.impronta + ': dopo il primo pacchetto, ogni telefono mostra la stessa impronta nel Menu.'); },
       function (e) { $('dk-ok').disabled = false; $('dk-msg').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': Error: /, ''); });
   });
 
@@ -121,7 +121,7 @@
     }, function (e) { $('dr-ok').disabled = false; $('dr-msg').textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': Error: /, ''); });
   });
   $('di-file').addEventListener('click', function () { U.mostra('invio'); });
-  $('di-ok').addEventListener('click', function () { U.inviato().then(function (q) { chiudi(); disegna(q); avviso('Pacchetto n. ' + q.inviato.numero + ' segnato come inviato.'); }, function (e) { avviso('Non segnato: ' + String(e.message || e)); chiudi(); }); });
+  $('di-ok').addEventListener('click', function () { U.inviato().then(function (q) { chiudi(); disegna(q); avviso('Pacchetto n. ' + q.inviato.numero + ' segnato come inviato.' + (q.daInviare ? ' Attenzione: nel frattempo le cartelle sono cambiate, il pacchetto n. ' + q.corrente.numero + ' è ancora da inviare.' : '')); }, function (e) { avviso('Non segnato: ' + String(e.message || e)); chiudi(); }); });
   $('btn-c-inviato').addEventListener('click', function () { U.copia('inviato').then(function (p) { if (p) avviso('Copia del pacchetto sui telefoni salvata in ' + p); }); });
   $('btn-c-riserva').addEventListener('click', function () { U.copia('riserva').then(function (p) { if (p) avviso('Copia di riserva salvata in ' + p); }); });
 

@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = {
-    versione: '0.16.0',
+    versione: '0.17.0',
     centro: [44.0723, 12.5264],
     zoom: 16,
     limiti: [[44.062, 12.511], [44.082, 12.541]],
@@ -650,6 +650,7 @@
   function assegna() {
     var x = selezionato; if (!x || !x.p.piano) return;
     var l = x.p.codice, pos = ha(posizioni, l) ? posizioni[l] : {}, a = $('d-area').value, sv = $('d-sv').value;
+    delete pos.p;                                       // toccata a mano: non e' piu' "del pacchetto"
     if (ha(areaPer, a)) pos.area = a; else delete pos.area;
     pos.servizio = ha(SERVIZIO, sv) ? sv : '';
     if (!num(pos.lat) && pos.fisso !== false && !pos.area && !pos.servizio) delete posizioni[l]; else posizioni[l] = pos;
@@ -663,7 +664,7 @@
   $('btn-nofisso').addEventListener('click', function () {
     var x = selezionato; if (!x || !x.p.piano) return;
     var nomeP = x.p.codice, pos = ha(posizioni, nomeP) ? posizioni[nomeP] : {};
-    if (pos.fisso === false) { delete pos.fisso; if (!pos.area && !pos.servizio) delete posizioni[nomeP]; else posizioni[nomeP] = pos; }
+    if (pos.fisso === false) { delete pos.fisso; delete pos.p; if (!pos.area && !pos.servizio) delete posizioni[nomeP]; else posizioni[nomeP] = pos; }
     else { posizioni[nomeP] = { fisso: false, servizio: pos.servizio || '' }; if (pos.area) posizioni[nomeP].area = pos.area; }
     scriviK(K_POS, posizioni);
     caricaPresidi(ultimoFc || { features: [] }); statoUffici();
@@ -1047,7 +1048,7 @@
     var ul = $('uf-piani'); ul.textContent = '';
     piani.forEach(function (p, i) {
       var li = el('li'), t = el('span', 't', p.file);
-      t.appendChild(el('span', 'z', (p.foglio ? 'foglio "' + p.foglio + '" · ' : '') + p.turni.length + ' turni' + (p.caricato ? ' · caricato il ' + new Date(p.caricato).toLocaleDateString('it-IT') : '')));
+      t.appendChild(el('span', 'z', (p.orig === 'p' ? 'dal pacchetto' + (p.reparto ? ' · ' + p.reparto : '') + ' · ' : 'caricato a mano · ') + (p.foglio ? 'foglio "' + p.foglio + '" · ' : '') + p.turni.length + ' turni' + (p.caricato ? ' · caricato il ' + new Date(p.caricato).toLocaleDateString('it-IT') : '')));
       li.appendChild(t);
       var b = el('button', 'lnk', 'Togli'); b.type = 'button'; b.setAttribute('aria-label', 'Togli il piano ' + p.file);
       var prima = 0;
@@ -1164,7 +1165,7 @@
     SEZ.forEach(function (z) {
       var doc = brief[z.k] || null, f = el('div', 'b-f');
       f.appendChild(el('p', 'b-t', z.titolo));
-      f.appendChild(el('p', 'hint', doc ? doc.file + ' · caricato il ' + new Date(doc.caricato).toLocaleDateString('it-IT') + ' · ' + doc.voci.length + (doc.voci.length === 1 ? ' voce' : ' voci') : 'Nessun documento caricato.'));
+      f.appendChild(el('p', 'hint', doc ? (doc.orig === 'p' ? 'Dal pacchetto · ' : 'Caricato a mano · ') + doc.file + ' · caricato il ' + new Date(doc.caricato).toLocaleDateString('it-IT') + ' · ' + doc.voci.length + (doc.voci.length === 1 ? ' voce' : ' voci') : 'Nessun documento caricato.'));
       var c = el('button', 'act' + (doc ? ' sec' : ''), doc ? 'Sostituisci il documento' : 'Carica il documento'); c.type = 'button';
       c.addEventListener('click', function () { sezCarica = z.k; $('file-brief').click(); });
       f.appendChild(c);
@@ -1289,21 +1290,29 @@
   // --- Pacchetto cifrato dell'ufficio -------------------------------------------
   // Un solo file con piani, posizioni e briefing. Si apre con la chiave scelta dall'ufficio,
   // che si inserisce una volta: sul telefono resta la chiave ricavata, non la frase.
-  var K_CH = 'gisfiera.chiave.v1', K_PACC = 'gisfiera.pacchetto.v1', inAttesa = null;
-  function chiaveSalvata() {
-    try { var t = localStorage.getItem(K_CH); if (!t) return null; var b = Pacchetto.daB64(t); return b.length === 32 ? b : null; } catch (e) { return null; }
+  var K_CH = 'gisfiera.chiave.v2', K_PACC = 'gisfiera.pacchetto.v1', inAttesa = null;
+  try { localStorage.removeItem('gisfiera.chiave.v1'); } catch (e) { /* formato precedente */ }
+  // sul telefono resta la chiave ricavata (non la frase), insieme al sale del PC che l'ha generata e alla sua impronta
+  function chiaveTenuta() {
+    var o = leggiK(K_CH, null);
+    return (o && typeof o.s === 'string' && typeof o.k === 'string') ? o : null;
+  }
+  function chiaveSalvata(saleB64) {
+    var o = chiaveTenuta(); if (!o || o.s !== saleB64) return null;
+    try { var b = Pacchetto.daB64(o.k); return b.length === 32 ? b : null; } catch (e) { return null; }
   }
   function quandoIt(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('it-IT') + ' alle ' + due(d.getHours()) + ':' + due(d.getMinutes()); }
   function chiediChiave(bytes, messaggio) {
     Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
     inAttesa = bytes;
-    $('ch-msg').textContent = messaggio || (bytes ? 'Per aprire il pacchetto serve la chiave data dall\'ufficio. Si inserisce una volta sola.' : 'Inserisci la chiave data dall\'ufficio.');
+    $('ch-msg').textContent = messaggio || 'Per aprire il pacchetto serve la chiave data dall\'ufficio. Si inserisce una volta sola.';
     $('ch-frase').value = ''; apri('chiave'); $('ch-frase').focus();
   }
   function riceviPacchetto(bytes) {
     if (!NOMI) { toast('Il pacchetto si apre solo nell\'app installata sul telefono.', 8000); return; }
-    var k = chiaveSalvata();
-    if (!k) { chiediChiave(bytes); return; }
+    if (Pacchetto.eVecchio(bytes)) { toast('Pacchetto di un formato precedente: va rifatto con il programma d\'ufficio aggiornato.', 9000); return; }
+    var sale = Pacchetto.saleDi(bytes), k = sale ? chiaveSalvata(Pacchetto.b64(sale)) : null;
+    if (!k) { chiediChiave(bytes, chiaveTenuta() ? 'Questo pacchetto è stato chiuso con una chiave diversa da quella salvata sul telefono (chiave cambiata, o un altro PC). Inserisci la chiave data dall\'ufficio.' : ''); return; }
     Pacchetto.apri(bytes, k).then(mostraPacchetto, function (err) {
       if (err && err.chiave) chiediChiave(bytes, 'La chiave salvata su questo telefono non apre il pacchetto: l\'ufficio potrebbe averla cambiata, oppure il file è danneggiato. Inserisci la chiave o fatti rimandare il pacchetto.');
       else toast('Pacchetto non aperto. ' + (err && err.message ? err.message : ''), 9000);
@@ -1311,83 +1320,103 @@
   }
   $('ch-ok').addEventListener('click', function () {
     var frase = $('ch-frase').value, bytes = inAttesa, b = $('ch-ok');
+    if (!bytes) { chiudi('chiave'); return; }
+    var sale = Pacchetto.saleDi(bytes);
     b.disabled = true; $('ch-msg').textContent = 'Controllo la chiave…';
-    Pacchetto.chiaveDa(frase).then(function (k) {
-      if (!bytes) return { k: k, o: null };
-      return Pacchetto.apri(bytes, k).then(function (o) { return { k: k, o: o }; });
+    Pacchetto.chiaveDa(frase, sale).then(function (k) {
+      // la chiave si salva solo se apre davvero il pacchetto: una frase sbagliata non resta sul telefono
+      return Pacchetto.apri(bytes, k).then(function (o) { return Pacchetto.improntaDi(k).then(function (i) { return { k: k, o: o, i: i }; }); });
     }).then(function (r) {
       b.disabled = false;
-      try { localStorage.setItem(K_CH, Pacchetto.b64(r.k)); } catch (e) { toast('La chiave non si è potuta salvare: andrà inserita di nuovo.'); }
-      chiudi('chiave'); statoUffici();
-      if (r.o) mostraPacchetto(r.o); else toast('Chiave salvata su questo telefono.');
+      if (!scriviK(K_CH, { s: Pacchetto.b64(sale), k: Pacchetto.b64(r.k), i: r.i })) toast('La chiave non si è potuta salvare: andrà inserita di nuovo.');
+      chiudi('chiave'); statoUffici(); mostraPacchetto(r.o);
     }, function (err) {
       b.disabled = false;
       $('ch-msg').textContent = (err && err.chiave) ? 'Chiave non corretta: il pacchetto non si apre. Controlla maiuscole e spazi.' : ((err && err.message) || 'Chiave non valida.');
     });
   });
   $('ch-no').addEventListener('click', function () { chiudi('chiave'); });
-  $('btn-chiave').addEventListener('click', function () { chiediChiave(null); });
   dueTocchi($('btn-chiave-via'), 'chiave', 'Togli la chiave da questo telefono', function () {
     try { localStorage.removeItem(K_CH); } catch (e) { /* memoria non disponibile */ }
-    statoUffici(); toast('Chiave tolta: i pacchetti non si aprono finché non la reinserisci.', 7000);
+    statoUffici(); toast('Chiave tolta: al prossimo pacchetto andrà inserita di nuovo.', 7000);
   });
+  function norm0(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().toUpperCase(); }
   function mostraPacchetto(o) {
     var pp = Array.isArray(o.piani) ? o.piani : [], br = (o.briefing && typeof o.briefing === 'object') ? o.briefing : {}, turni = 0, voci = 0;
     pp.forEach(function (p) { if (p && Array.isArray(p.turni)) turni += p.turni.length; });
     ['A', 'B', 'I'].forEach(function (k) { if (br[k] && Array.isArray(br[k].voci)) voci += br[k].voci.length; });
     var nPos = (o.posizioni && typeof o.posizioni === 'object') ? Object.keys(o.posizioni).length : 0;
+    var rep = (Array.isArray(o.reparti) ? o.reparti : []).filter(function (r) { return typeof r === 'string'; }).map(function (r) { return testo(r, 40); }).slice(0, 5);
     var ora = leggiK(K_PACC, null), vecchio = ora && typeof ora.creato === 'string' && typeof o.creato === 'string' && o.creato < ora.creato;
+    var mancano = (ora && Array.isArray(ora.reparti) ? ora.reparti : []).filter(function (r) { return rep.indexOf(r) < 0; });
+    // quello che e' stato caricato a mano su questo telefono resta
+    var fogli = {}; pp.forEach(function (p) { if (p) fogli[norm0(p.foglio)] = 1; });
+    var aMano = piani.filter(function (p) { return p.orig !== 'p' && !fogli[norm0(p.foglio)]; }).length;
+    var docMano = ['A', 'B', 'I'].filter(function (k) { return brief[k] && brief[k].orig !== 'p' && !(br[k] && Array.isArray(br[k].voci)); }).length;
     Object.keys(PANNELLI).forEach(function (k) { chiudi(k); });
     arrivo = { pacc: o };
     $('ar-titolo').textContent = 'Pacchetto ricevuto';
     $('ar-nome').textContent = 'Pacchetto n. ' + (parseInt(o.numero, 10) || '?') + ' · preparato il ' + quandoIt(o.creato);
     $('ar-nota').textContent = (vecchio ? 'ATTENZIONE: è più vecchio di quello già caricato su questo telefono (n. ' + ora.numero + ' del ' + quandoIt(ora.creato) + '). ' : '') +
+      (mancano.length ? 'ATTENZIONE: rispetto al pacchetto precedente manca ' + (mancano.length === 1 ? 'il reparto ' : 'i reparti ') + mancano.join(', ') + ': i suoi piani verranno tolti. ' : '') +
+      (rep.length ? 'Reparti: ' + rep.join(', ') + '. ' : '') +
       'Contiene ' + pp.length + (pp.length === 1 ? ' piano' : ' piani') + ' (' + turni + ' turni), ' + voci + ' voci di briefing' + (nPos ? ', ' + nPos + ' postazioni assegnate' : '') +
-      '. Sostituisce i piani e i briefing presenti su questo telefono. Il registro delle presenze e i punti aggiunti restano.';
+      '. Sostituisce ciò che era arrivato con il pacchetto precedente. Restano su questo telefono: ' +
+      (aMano ? aMano + (aMano === 1 ? ' piano caricato' : ' piani caricati') + ' a mano, ' : '') + (docMano ? (docMano === 1 ? '1 documento di briefing caricato' : docMano + ' documenti di briefing caricati') + ' a mano, ' : '') +
+      'le posizioni messe a mano, il registro delle presenze e i punti aggiunti.';
     $('ar-si').textContent = vecchio ? 'Carica comunque' : 'Carica il pacchetto'; $('ar-agg').hidden = true;
     apri('arrivo');
   }
   function testo(v, max) { return String(v == null ? '' : v).slice(0, max); }
   function applicaPacchetto(o) {
     // quello che arriva si controlla campo per campo, come per i file caricati a mano
-    var nuovi = (Array.isArray(o.piani) ? o.piani : []).slice(0, 12).filter(function (p) { return p && typeof p === 'object' && Array.isArray(p.turni); }).map(function (p) {
-      return { file: testo(p.file || 'piano', 80), foglio: testo(p.foglio, 60), reparto: testo(p.reparto, 40), caricato: testo(p.caricato, 30),
+    var dalPacc = (Array.isArray(o.piani) ? o.piani : []).slice(0, 12).filter(function (p) { return p && typeof p === 'object' && Array.isArray(p.turni); }).map(function (p) {
+      return { orig: 'p', file: testo(p.file || 'piano', 80), foglio: testo(p.foglio, 60), reparto: testo(p.reparto, 40), caricato: testo(p.caricato, 30),
                turni: p.turni.filter(function (t) { return t && typeof t.a === 'string' && typeof t.g === 'string' && typeof t.n === 'string'; }).map(function (t) {
                  return { a: testo(t.a, 120), z: testo(t.z, 40), g: testo(t.g, 10), da: testo(t.da, 5), al: testo(t.al, 5), n: testo(t.n, 80), nt: testo(t.nt, 120) }; }),
                eventi: (Array.isArray(p.eventi) ? p.eventi : []).filter(function (e) { return typeof e === 'string'; }).map(function (e) { return testo(e, 30); }).slice(0, 40),
                ignorati: (Array.isArray(p.ignorati) ? p.ignorati : []).map(function (n) { return testo(n, 40); }).slice(0, 20) };
     });
+    // i piani caricati a mano restano, tranne quelli che il pacchetto porta gia' (stesso foglio)
+    var fogli = {}; dalPacc.forEach(function (p) { fogli[norm0(p.foglio)] = 1; });
+    var aMano = piani.filter(function (p) { return p.orig !== 'p' && !fogli[norm0(p.foglio)]; });
+    var nuovi = dalPacc.concat(aMano).slice(0, 12);
     var nb = {}, bo = (o.briefing && typeof o.briefing === 'object') ? o.briefing : {};
     ['A', 'B', 'I'].forEach(function (k) {
-      var d = bo[k]; if (!d || !Array.isArray(d.voci)) return;
-      nb[k] = { file: testo(d.file || 'pacchetto', 80), caricato: testo(d.caricato || o.creato, 30), voci: d.voci.filter(function (v) { return v && typeof v.x === 'string'; }).slice(0, 500).map(function (v) {
+      var d = bo[k];
+      if (!d || !Array.isArray(d.voci)) { if (brief[k] && brief[k].orig !== 'p') nb[k] = brief[k]; return; }       // sezione assente nel pacchetto: resta quella caricata a mano
+      nb[k] = { orig: 'p', file: testo(d.file || 'pacchetto', 80), caricato: testo(d.caricato || o.creato, 30), voci: d.voci.filter(function (v) { return v && typeof v.x === 'string'; }).slice(0, 500).map(function (v) {
         return { s: k, a: testo(v.a, 60), dal: testo(v.dal, 10), al: testo(v.al, 10), t: testo(v.t, 120), x: testo(v.x, 4000) }; }) };
     });
-    var np = {}, po = (o.posizioni && typeof o.posizioni === 'object' && !Array.isArray(o.posizioni)) ? o.posizioni : {}, lim = L.latLngBounds(CFG.limiti);
-    Object.keys(posizioni).forEach(function (l) { np[l] = posizioni[l]; });
+    // posizioni: quelle messe a mano sul telefono restano; quelle del pacchetto precedente si sostituiscono con le nuove
+    var np = {}, tenute = 0, po = (o.posizioni && typeof o.posizioni === 'object' && !Array.isArray(o.posizioni)) ? o.posizioni : {}, lim = L.latLngBounds(CFG.limiti);
+    Object.keys(posizioni).forEach(function (l) { if (!posizioni[l] || posizioni[l].p !== 1) np[l] = posizioni[l]; });
     Object.keys(po).slice(0, 2000).forEach(function (l) {
       var v = po[l], nome = Piano.pulisci(l); if (!v || typeof v !== 'object' || !nome || nome === '__PROTO__') return;
-      var x = { servizio: ha(SERVIZIO, v.servizio) ? v.servizio : '' };
+      if (ha(np, nome)) { tenute++; return; }
+      var x = { p: 1, servizio: ha(SERVIZIO, v.servizio) ? v.servizio : '' };
       if (v.fisso === false) x.fisso = false;
       else if (num(v.lat) && num(v.lon) && lim.contains([v.lat, v.lon])) { x.lat = +(+v.lat).toFixed(6); x.lon = +(+v.lon).toFixed(6); x.fisso = true; }
       if (typeof v.area === 'string' && ha(areaPer, v.area)) x.area = v.area;
       np[nome] = x;
     });
-    var prima = { piani: piani, brief: brief, posizioni: posizioni };
+    var prima = { piani: piani, brief: brief };
     if (!scriviK(K_PIANI, nuovi)) return;
     if (!scriviK(K_BR, nb) || !scriviK(K_POS, np)) { scriviK(K_PIANI, prima.piani); scriviK(K_BR, prima.brief); return; }
     piani = nuovi; brief = nb; posizioni = np;
-    scriviK(K_PACC, { numero: parseInt(o.numero, 10) || 0, creato: testo(o.creato, 30), caricato: new Date().toISOString() });
+    scriviK(K_PACC, { numero: parseInt(o.numero, 10) || 0, creato: testo(o.creato, 30), caricato: new Date().toISOString(),
+                      reparti: (Array.isArray(o.reparti) ? o.reparti : []).filter(function (r) { return typeof r === 'string'; }).map(function (r) { return testo(r, 40); }).slice(0, 5) });
     giornoSel = ''; filtro.servizio = ''; dopoCambioPiani(); menuBriefing(); chiudi('menu');
     var Lg = tuttiILuoghi(), mancano = Lg.filter(function (l) { return !ha(posizioni, l) && !areaDi(l); }).length;
-    toast('Pacchetto n. ' + (parseInt(o.numero, 10) || '?') + ' caricato: ' + piani.length + (piani.length === 1 ? ' piano, ' : ' piani, ') + Lg.length + ' postazioni' + (mancano ? ', ' + mancano + ' da assegnare a un\'area.' : '.'), 9000);
+    toast('Pacchetto n. ' + (parseInt(o.numero, 10) || '?') + ' caricato: ' + piani.length + (piani.length === 1 ? ' piano' : ' piani') + (aMano.length ? ' (' + aMano.length + ' a mano)' : '') + ', ' + Lg.length + ' postazioni' +
+      (tenute ? ', ' + tenute + ' posizioni del telefono mantenute' : '') + (mancano ? ', ' + mancano + ' da assegnare a un\'area.' : '.'), 9000);
   }
   function statoPacchetto() {
     if (!NOMI) return;
-    var p = leggiK(K_PACC, null), k = !!chiaveSalvata();
-    $('uf-pacc').textContent = (p && p.creato ? 'Ultimo pacchetto: n. ' + p.numero + ' · preparato il ' + quandoIt(p.creato) + ' · caricato il ' + quandoIt(p.caricato) + '.' : 'Nessun pacchetto dell\'ufficio caricato.') +
-      ' Chiave: ' + (k ? 'presente.' : 'non inserita.');
-    $('btn-chiave').textContent = k ? 'Cambia la chiave dei pacchetti' : 'Inserisci la chiave dei pacchetti';
+    var p = leggiK(K_PACC, null), k = chiaveTenuta();
+    $('uf-pacc').textContent = (p && p.creato ? 'Ultimo pacchetto: n. ' + p.numero + ' · preparato il ' + quandoIt(p.creato) + ' · caricato il ' + quandoIt(p.caricato) +
+      (Array.isArray(p.reparti) && p.reparti.length ? ' · reparti: ' + p.reparti.join(', ') : '') + '.' : 'Nessun pacchetto dell\'ufficio caricato.') +
+      ' Chiave: ' + (k ? 'presente' + (k.i ? ', impronta ' + k.i + ' (la stessa che si legge sul PC dell\'ufficio).' : '.') : 'si inserisce all\'apertura del primo pacchetto.');
     $('btn-chiave-via').hidden = !k;
   }
 
@@ -1416,22 +1445,9 @@
     rd.onload = function () {
       e.target.value = '';
       try {
-        var r = righeCsv(decodifica(rd.result)), h = r[0].map(function (v) { return norm(v).toLowerCase(); });
-        var cp = h.indexOf('postazione'), cs = h.indexOf('servizio'), cla = h.indexOf('latitudine'), clo = h.indexOf('longitudine'), cf = h.indexOf('punto fisso'), ca = h.indexOf('area');
-        if (cp < 0 || cla < 0 || clo < 0) throw new Error('Servono le colonne "Postazione", "Latitudine", "Longitudine".');
-        var n = 0, lim = L.latLngBounds(CFG.limiti);
-        r.slice(1).forEach(function (v) {
-          var l = Piano.pulisci(v[cp]); if (!l || l === '__PROTO__') return;
-          var sv = cs >= 0 && ha(SERVIZIO, String(v[cs] || '').trim()) ? String(v[cs]).trim() : '';
-          var ar = ca >= 0 && ha(areaPer, String(v[ca] || '').trim()) ? String(v[ca]).trim() : '', nuova;
-          var la = parseFloat(String(v[cla] || '').replace(',', '.')), lo = parseFloat(String(v[clo] || '').replace(',', '.'));
-          if (cf >= 0 && norm(v[cf]) === 'NO') nuova = { fisso: false, servizio: sv };
-          else if (num(la) && num(lo) && lim.contains([la, lo])) nuova = { lat: +la.toFixed(6), lon: +lo.toFixed(6), servizio: sv, fisso: true };
-          else if (ar || sv) nuova = { servizio: sv };
-          else return;
-          if (ar) nuova.area = ar;
-          posizioni[l] = nuova; n++;
-        });
+        var aree = {}, serv = {}; Object.keys(areaPer).forEach(function (k) { aree[k] = 1; }); Object.keys(SERVIZIO).forEach(function (k) { serv[k] = 1; });
+        var letto = Pacchetto.posizioniDaTabella(righeCsv(decodifica(rd.result)), { aree: aree, servizi: serv, limiti: CFG.limiti }), n = letto.righe;
+        Object.keys(letto.posizioni).forEach(function (l) { posizioni[l] = letto.posizioni[l]; });
         scriviK(K_POS, posizioni);
         caricaPresidi(ultimoFc || { features: [] }); statoUffici();
         toast('Posizioni caricate: ' + n + '.');

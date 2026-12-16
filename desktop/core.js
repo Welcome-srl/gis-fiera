@@ -6,7 +6,9 @@
  *  - a ogni aggiunta o modifica il pacchetto viene rifatto per intero e sovrascritto;
  *  - se anche un solo file non si legge, il pacchetto NON viene rifatto: resta quello di prima;
  *  - una modifica riporta la cartella a "in lavorazione"; si invia solo quando tutte sono "pronte";
- *  - all'invio: la copia di riserva diventa il pacchetto inviato prima, "sui telefoni" diventa quello appena inviato.
+ *  - una cartella senza file non puo' essere segnata pronta; gli stessi turni in due file fermano il pacchetto;
+ *  - all'invio si registra il pacchetto davvero consegnato a WhatsApp (quello messo da parte al momento dell'invio),
+ *    anche se nel frattempo le cartelle sono cambiate: la copia di riserva diventa il pacchetto inviato prima.
  */
 'use strict';
 const fs = require('fs');
@@ -14,7 +16,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const MAX_CARTELLE = 5, MAX_FILE = 60, MAX_BYTE = 25 * 1024 * 1024;
-const F_CORRENTE = 'pacchetto.gisfiera', F_INVIATO = 'pacchetto-sui-telefoni.gisfiera', F_RISERVA = 'pacchetto-riserva.gisfiera';
+const F_CORRENTE = 'pacchetto.gisfiera', F_ININVIO = 'pacchetto-in-invio.gisfiera', F_INVIATO = 'pacchetto-sui-telefoni.gisfiera', F_RISERVA = 'pacchetto-riserva.gisfiera';
+const NON_LETTI = ['.xls', '.xlsm', '.xlsb', '.ods', '.numbers'];     // fogli di calcolo che il programma non legge: vanno segnalati, non ignorati
 
 class Ufficio {
   /** dir = cartella dei dati del programma; risorse = cartella con js/ e data/ dell'app. */
@@ -28,7 +31,7 @@ class Ufficio {
     this.Pacc.SERVIZI.forEach((s) => { this.regole.servizi[s] = 1; });
     fs.mkdirSync(dir, { recursive: true });
     this.fileStato = path.join(dir, 'stato.json');
-    this.stato = { cartelle: [], numero: 0, corrente: null, inviato: null, riserva: null, chiaveSalvata: '' };
+    this.stato = { cartelle: [], numero: 0, corrente: null, inInvio: null, inviato: null, riserva: null, chiaveSalvata: '', sale: '' };
     try { Object.assign(this.stato, JSON.parse(fs.readFileSync(this.fileStato, 'utf8'))); } catch (_) { /* primo avvio */ }
     if (!Array.isArray(this.stato.cartelle)) this.stato.cartelle = [];
     this.stato.cartelle = this.stato.cartelle.slice(0, MAX_CARTELLE).filter((c) => c && typeof c.percorso === 'string');
@@ -36,6 +39,7 @@ class Ufficio {
     this.chiave = null;           // 32 byte, solo in memoria
     this.blocco = '';             // perche' il pacchetto non e' stato rifatto
     this.occupato = false;
+    this.daRifare = false;        // l'ultimo tentativo di scrivere il pacchetto e' fallito: si riprova al giro dopo
   }
 
   salva() {
@@ -46,10 +50,14 @@ class Ufficio {
   percorso(f) { return path.join(this.dir, f); }
 
   // ------------------------------------------------------------ chiave
+  /** Chiave nuova: sale nuovo (casuale, per questa installazione), scritto poi in testa a ogni pacchetto. */
   async impostaChiaveDaFrase(frase) {
-    this.chiave = await this.Pacc.chiaveDa(frase);
+    const sale = this.Pacc.nuovoSale();
+    const k = await this.Pacc.chiaveDa(frase, sale);
+    this.chiave = k; this.stato.sale = Buffer.from(sale).toString('base64'); this.salva();
     return this.chiave;
   }
+  sale() { try { const b = Buffer.from(this.stato.sale || '', 'base64'); return b.length === 16 ? new Uint8Array(b) : null; } catch (_) { return null; } }
   impostaChiaveGrezza(bytes) { this.chiave = bytes && bytes.length === 32 ? new Uint8Array(bytes) : null; }
   /** Impronta breve della chiave: serve a confrontare a voce PC e telefono, non a ricostruirla. */
   impronta() {
@@ -75,7 +83,7 @@ class Ufficio {
   segnaPronto(i, si) {
     const c = this.stato.cartelle[i]; if (!c) return;
     const l = this.letture[c.percorso];
-    c.pronto = !!si && !!l && l.ok;
+    c.pronto = !!si && !!l && l.ok && !l.vuota;
     this.salva();
   }
 
@@ -87,7 +95,7 @@ class Ufficio {
     for (const v of voci) {
       if (!v.isFile()) continue;
       const n = v.name, est = path.extname(n).toLowerCase();
-      if (n.startsWith('~$') || n.startsWith('.') || (est !== '.xlsx' && est !== '.csv')) continue;
+      if (n.startsWith('~$') || n.startsWith('.') || (est !== '.xlsx' && est !== '.csv' && NON_LETTI.indexOf(est) < 0)) continue;
       let st; try { st = fs.statSync(path.join(c.percorso, n)); } catch (_) { continue; }
       file.push({ nome: n, est, byte: st.size, modificato: Math.round(st.mtimeMs) });
     }
@@ -99,6 +107,7 @@ class Ufficio {
   async leggiFile(c, f) {
     const r = { nome: f.nome, modificato: f.modificato, tipo: '', dettaglio: '', errore: '' };
     try {
+      if (NON_LETTI.indexOf(f.est) >= 0) throw new Error('Formato ' + f.est + ' non letto: salva il file come .xlsx (oppure spostalo in una sottocartella).');
       if (f.byte > MAX_BYTE) throw new Error('File troppo grande (massimo 25 MB).');
       if (f.byte === 0) throw new Error('Il file è vuoto.');
       const b = fs.readFileSync(path.join(c.percorso, f.nome));
@@ -108,7 +117,7 @@ class Ufficio {
         if (br) {
           r.tipo = 'briefing'; r.parti = {};
           br.voci.forEach((v) => { (r.parti[v.s] || (r.parti[v.s] = [])).push(v); });
-          r.voci = br.voci.length; r.dettaglio = br.voci.length + ' voci di briefing';
+          r.voci = br.voci.length; r.dettaglio = br.voci.length + ' voci di briefing' + (br.scartate ? ' · ' + br.scartate + ' righe scartate (sezione o data non riconosciuta)' : '');
           if (!br.voci.length) throw new Error('Il foglio di briefing è vuoto.');
         } else {
           const p = await this.Piano.leggiXlsx(buf);
@@ -125,7 +134,7 @@ class Ufficio {
         if (tipo === 'briefing') {
           r.tipo = 'briefing'; r.parti = this.Pacc.briefingDaTabella(righe, '');
           r.voci = Object.keys(r.parti).reduce((n, k) => n + r.parti[k].length, 0);
-          r.dettaglio = Object.keys(r.parti).map((k) => ({ A: 'note evento', B: 'briefing controlli', I: 'info base' }[k] || k) + ': ' + r.parti[k].length).join(', ');
+          r.dettaglio = Object.keys(r.parti).map((k) => ({ A: 'note evento', B: 'briefing controlli', I: 'info base' }[k] || k) + ': ' + r.parti[k].length).join(', ') + (r.parti.scartate ? ' · ' + r.parti.scartate + ' righe scartate (data non riconosciuta)' : '');
           if (!r.voci) throw new Error('Nessuna voce da caricare (le righe di esempio non contano).');
         } else if (tipo === 'posizioni') {
           const p = this.Pacc.posizioniDaTabella(righe, this.regole);
@@ -162,12 +171,20 @@ class Ufficio {
         const file = [];
         for (const f of el.file) file.push(await this.leggiFile(c, f));
         const ok = file.every((f) => !f.errore);
-        this.letture[c.percorso] = { ok, errore: '', file, firma, letto: Date.now() };
+        this.letture[c.percorso] = { ok, vuota: file.length === 0, errore: '', file, firma, letto: Date.now() };
+        if (file.length === 0) c.pronto = false;
         if (c.firma !== firma) { c.firma = firma; c.pronto = false; cambiate.push(c.reparto); }
         else if (prima && prima.ok !== ok) cambiate.push(c.reparto);
       }
       let rifatto = false;
-      if (cambiate.length || forza || (!this.stato.corrente && this.stato.cartelle.length)) rifatto = await this.rifai();
+      const chiaveCambiata = !!this.stato.corrente && this.stato.corrente.chiave !== this.impronta();
+      if (cambiate.length || forza || this.daRifare || chiaveCambiata || (!this.stato.corrente && this.stato.cartelle.length)) {
+        try { rifatto = await this.rifai(); this.daRifare = false; }
+        catch (e) {                                   // disco pieno, file bloccato...: lo stato NON deve dire "tutto a posto"
+          this.daRifare = true;
+          this.blocco = 'Il pacchetto non si è potuto scrivere (' + String((e && (e.code || e.message)) || e).slice(0, 80) + '). Il programma riprova da solo; intanto non si può inviare.';
+        }
+      }
       if (cambiate.length) this.salva();
       return { cambiate, rifatto, blocco: this.blocco };
     } finally { this.occupato = false; }
@@ -191,8 +208,17 @@ class Ufficio {
         if (f.tipo === 'posizioni') Object.assign(posizioni, f.posizioni);
       }
     }
-    Object.keys(brief).forEach((k) => { const d = brief[k]; d.file = (d.doc.length === 1 ? d.doc[0] : d.doc.length + ' documenti').slice(0, 80); delete d.doc; d.voci = d.voci.slice(0, 500); });
-    return { piani, brief, posizioni, righe, turni, voci, nPos: Object.keys(posizioni).length };
+    const troppe = [];
+    Object.keys(brief).forEach((k) => { const d = brief[k]; d.file = (d.doc.length === 1 ? d.doc[0] : d.doc.length + ' documenti').slice(0, 80); delete d.doc; if (d.voci.length > 500) troppe.push(({ A: 'note evento', B: 'briefing controlli', I: 'info base' }[k] || k) + ' (' + d.voci.length + ')'); });
+    // lo stesso turno (postazione, giorno, ora, nominativo) in due file diversi = piano caricato due volte
+    const visto = new Map(), doppi = new Map();
+    piani.forEach((p, i) => p.turni.forEach((t) => {
+      if (!t.n) return;
+      const k = t.a + '|' + t.g + '|' + t.da + '|' + t.n, j = visto.get(k);
+      if (j === undefined) visto.set(k, i); else if (j !== i) { const c = Math.min(i, j) + '|' + Math.max(i, j); doppi.set(c, (doppi.get(c) || 0) + 1); }
+    }));
+    const doppioni = Array.from(doppi.entries()).map(([c, n]) => { const [a, b] = c.split('|'); return '«' + piani[a].file + '» e «' + piani[b].file + '» (' + n + ' turni uguali)'; });
+    return { piani, brief, posizioni, righe, turni, voci, nPos: Object.keys(posizioni).length, troppe, doppioni };
   }
 
   async rifai() {
@@ -205,14 +231,18 @@ class Ufficio {
     const k = this.contenuto();
     if (!k.piani.length && !k.voci) { this.blocco = 'Nelle cartelle non c\'è ancora nessun piano o briefing.'; return false; }
     if (k.piani.length > 12) { this.blocco = 'Troppi piani (massimo 12): ' + k.piani.length + '.'; return false; }
-    const impronta = crypto.createHash('sha256').update(JSON.stringify([k.piani, k.brief, k.posizioni])).digest('hex');
+    if (k.doppioni.length) { this.blocco = 'Gli stessi turni sono in due file: ' + k.doppioni.slice(0, 2).join('; ') + '. Tienine uno solo. Il pacchetto resta quello di prima.'; return false; }
+    if (k.troppe.length) { this.blocco = 'Troppe voci di briefing (massimo 500 per sezione): ' + k.troppe.join(', ') + '. Il pacchetto resta quello di prima.'; return false; }
+    const sale = this.sale(); if (!sale) { this.blocco = 'Chiave da reimpostare.'; return false; }
+    const reparti = cc.map((c) => c.reparto);
+    const impronta = crypto.createHash('sha256').update(JSON.stringify([k.piani, k.brief, k.posizioni, reparti, this.impronta()])).digest('hex');
     if (this.stato.corrente && this.stato.corrente.impronta === impronta && fs.existsSync(this.percorso(F_CORRENTE))) return false;   // niente di nuovo
     const numero = (this.stato.numero || 0) + 1, creato = new Date().toISOString();
-    const bytes = await this.Pacc.chiudi({ v: 1, numero, creato, piani: k.piani, briefing: k.brief, posizioni: k.posizioni }, this.chiave);
+    const bytes = await this.Pacc.chiudi({ v: 1, numero, creato, reparti, piani: k.piani, briefing: k.brief, posizioni: k.posizioni }, this.chiave, sale);
     const tmp = this.percorso(F_CORRENTE + '.tmp');
     fs.writeFileSync(tmp, Buffer.from(bytes)); fs.renameSync(tmp, this.percorso(F_CORRENTE));
     this.stato.numero = numero;
-    this.stato.corrente = { numero, creato, impronta, byte: bytes.length, piani: k.piani.length, turni: k.turni, voci: k.voci, posizioni: k.nPos };
+    this.stato.corrente = { numero, creato, impronta, chiave: this.impronta(), reparti, byte: bytes.length, piani: k.piani.length, turni: k.turni, voci: k.voci, posizioni: k.nPos };
     this.salva();
     return true;
   }
@@ -221,6 +251,9 @@ class Ufficio {
   motivoNonInviabile() {
     if (this.blocco) return this.blocco;
     if (!this.stato.corrente || !fs.existsSync(this.percorso(F_CORRENTE))) return 'Il pacchetto non è ancora stato preparato.';
+    if (this.stato.corrente.chiave !== this.impronta()) return 'La chiave è cambiata: il pacchetto va rifatto (Rileggi le cartelle adesso).';
+    const vuote = this.stato.cartelle.filter((c) => { const l = this.letture[c.percorso]; return l && l.vuota; });
+    if (vuote.length) return 'Cartella senza file: ' + vuote.map((c) => c.reparto).join(', ') + '. Aggiungi i file oppure togli la cartella da «Modifica cartelle».';
     const no = this.stato.cartelle.filter((c) => !c.pronto);
     if (no.length) return 'In lavorazione: ' + no.map((c) => c.reparto).join(', ') + '. Si invia quando tutte le cartelle sono pronte.';
     return '';
@@ -235,16 +268,21 @@ class Ufficio {
     fs.mkdirSync(destDir, { recursive: true });
     for (const f of fs.readdirSync(destDir)) if (f.endsWith('.gisfiera')) { try { fs.unlinkSync(path.join(destDir, f)); } catch (_) { /* in uso */ } }
     const dest = path.join(destDir, nome);
-    fs.copyFileSync(this.percorso(F_CORRENTE), dest);
+    // si mette da parte ESATTAMENTE il pacchetto che sta per essere consegnato: e' questo che verra' registrato come inviato
+    fs.copyFileSync(this.percorso(F_CORRENTE), this.percorso(F_ININVIO));
+    fs.copyFileSync(this.percorso(F_ININVIO), dest);
+    this.stato.inInvio = Object.assign({}, c); this.salva();
     return dest;
   }
+  /** Registra come inviato il pacchetto messo da parte da preparaInvio, non quello corrente (che nel frattempo puo' essere cambiato). */
   segnaInviato() {
-    const m = this.motivoNonInviabile(); if (m) throw new Error(m);
-    if (!this.daInviare()) return false;
+    const c = this.stato.inInvio;
+    if (!c || !fs.existsSync(this.percorso(F_ININVIO))) throw new Error('Nessun invio in corso: riapri il riepilogo.');
+    if (this.stato.inviato && this.stato.inviato.numero === c.numero) { this.stato.inInvio = null; this.salva(); return false; }
     if (this.stato.inviato && fs.existsSync(this.percorso(F_INVIATO))) { fs.copyFileSync(this.percorso(F_INVIATO), this.percorso(F_RISERVA)); this.stato.riserva = this.stato.inviato; }
-    fs.copyFileSync(this.percorso(F_CORRENTE), this.percorso(F_INVIATO));
-    const c = this.stato.corrente;
-    this.stato.inviato = { numero: c.numero, creato: c.creato, inviato: new Date().toISOString(), piani: c.piani, turni: c.turni, voci: c.voci, posizioni: c.posizioni };
+    fs.copyFileSync(this.percorso(F_ININVIO), this.percorso(F_INVIATO));
+    this.stato.inviato = { numero: c.numero, creato: c.creato, inviato: new Date().toISOString(), reparti: c.reparti || [], piani: c.piani, turni: c.turni, voci: c.voci, posizioni: c.posizioni };
+    this.stato.inInvio = null;
     this.salva();
     return true;
   }
@@ -262,7 +300,7 @@ class Ufficio {
       chiave: !!this.chiave, impronta: this.impronta(), blocco: this.blocco,
       cartelle: this.stato.cartelle.map((c, i) => {
         const l = this.letture[c.percorso] || null;
-        return { i, reparto: c.reparto, percorso: c.percorso, pronto: !!c.pronto, letto: l ? l.letto : 0, ok: l ? l.ok : false, errore: l ? l.errore : '',
+        return { i, reparto: c.reparto, percorso: c.percorso, pronto: !!c.pronto, letto: l ? l.letto : 0, ok: l ? l.ok : false, vuota: l ? !!l.vuota : false, errore: l ? l.errore : '',
                  file: l ? l.file.map((f) => ({ nome: f.nome, modificato: f.modificato, tipo: f.tipo, dettaglio: f.dettaglio, errore: f.errore })) : [] };
       }),
       totali: { piani: k.piani.length, turni: k.turni, voci: k.voci, posizioni: k.nPos },

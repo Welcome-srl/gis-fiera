@@ -1,5 +1,5 @@
 /* GIS Fiera Ufficio – finestra, notifiche, invio su WhatsApp.
- * Il programma non si collega a nessun servizio: legge le cartelle indicate e scrive il pacchetto cifrato.
+ * Il programma non manda dati a nessun servizio: legge le cartelle indicate e scrive il pacchetto cifrato.
  * L'unica uscita verso l'esterno e' l'apertura di WhatsApp, su comando di chi lo usa. */
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Menu, safeStorage, session } = require('electron');
@@ -14,7 +14,12 @@ let finestra = null, uff = null, timer = null;
 // Nessun traffico di rete: niente aggiornamenti automatici dei componenti, niente servizi in background.
 ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability', 'no-pings', 'disable-sync', 'disable-breakpad'].forEach((s) => app.commandLine.appendSwitch(s));
 app.commandLine.appendSwitch('disable-features', 'OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,CertificateTransparencyComponentUpdater');
-if (!app.requestSingleInstanceLock()) app.quit();
+// La finestra non ha bisogno della rete: i nomi non vengono risolti e non si passa da nessun proxy,
+// cosi' nemmeno i servizi interni di Chromium (aggiornamento dei componenti) possono uscire.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('no-proxy-server');
+const primo = app.requestSingleInstanceLock();
+if (!primo) app.quit();
 app.on('second-instance', () => { if (finestra) { if (finestra.isMinimized()) finestra.restore(); finestra.focus(); } });
 
 function dati() { return process.env.GISFIERA_DATI || path.join(app.getPath('userData'), 'dati'); }
@@ -70,6 +75,7 @@ function crea() {
 }
 
 app.whenReady().then(async () => {
+  if (!primo) return;                                // una seconda copia non deve toccare cartelle e pacchetto
   Menu.setApplicationMenu(null);
   // la finestra carica solo i propri file: qualunque richiesta verso la rete viene annullata
   session.defaultSession.webRequest.onBeforeRequest((d, fine) => { fine({ cancel: !/^(file|devtools):/i.test(d.url) }); });

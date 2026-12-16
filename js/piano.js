@@ -83,10 +83,20 @@
       var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v + 1e-7) * 86400000);
       return d.getUTCFullYear() + '-' + due(d.getUTCMonth() + 1) + '-' + due(d.getUTCDate());
     }
+    // solo giorni che esistono davvero: il 31/02 non e' una data
+    function vero(a, me, g) { var d = new Date(Date.UTC(a, me - 1, g)); return (a >= 2000 && a <= 2100 && d.getUTCFullYear() === a && d.getUTCMonth() === me - 1 && d.getUTCDate() === g) ? a + '-' + due(me) + '-' + due(g) : ''; }
     var m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/.exec(String(v == null ? '' : v).trim());
-    if (m) { var a = +m[3]; if (a < 100) a += 2000; if (+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) return a + '-' + due(+m[2]) + '-' + due(+m[1]); }
+    if (m) { var a = +m[3]; if (a < 100) a += 2000; return vero(a, +m[2], +m[1]); }
     m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? '' : v).trim());
-    return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+    return m ? vero(+m[1], +m[2], +m[3]) : '';
+  }
+  /** Date di una voce di briefing. null = una data e' scritta ma non si legge (la voce va scartata, non resa "sempre valida"). */
+  function dateVoce(dal, al) {
+    function pieno(v) { return v != null && String(v).trim() !== ''; }
+    var a = pieno(dal) ? giornoDa(dal) : '', b = pieno(al) ? giornoDa(al) : '';
+    if ((pieno(dal) && !a) || (pieno(al) && !b)) return null;
+    if (a && b && b < a) { var t = a; a = b; b = t; }                 // intervallo scritto al contrario
+    return { dal: a, al: b || a };
   }
   function oraDa(v) {
     if (typeof v === 'number' && v >= 0 && v < 3) {                    // frazione di giorno
@@ -263,8 +273,9 @@
       var r = righe[i] || [], x = txt(r, cx, 4000), t = txt(r, ct, 120);
       if (!x && !t) continue;
       var s = sezioneDa(r[cs]); if (!s) { scartate++; continue; }
-      var dal = cd >= 0 ? giornoDa(r[cd]) : '', al = cl >= 0 ? giornoDa(r[cl]) : '';
-      voci.push({ s: s, a: txt(r, ca, 60), dal: dal, al: al || dal, t: t, x: x });
+      var q = s === 'I' ? { dal: '', al: '' } : dateVoce(cd >= 0 ? r[cd] : '', cl >= 0 ? r[cl] : '');
+      if (!q) { scartate++; continue; }
+      voci.push({ s: s, a: txt(r, ca, 60), dal: q.dal, al: q.al, t: t, x: x });
     }
     return { voci: voci, scartate: scartate };
   }
@@ -287,6 +298,6 @@
     });
   }
 
-  var api = { leggiBriefing: leggiBriefing, briefingDaRighe: briefingDaRighe, leggiXlsx: leggiXlsx, interpreta: interpreta, turniDaRighe: turniDaRighe, pulisci: pulisci, giornoDa: giornoDa, oraDa: oraDa };
+  var api = { dateVoce: dateVoce, leggiBriefing: leggiBriefing, briefingDaRighe: briefingDaRighe, leggiXlsx: leggiXlsx, interpreta: interpreta, turniDaRighe: turniDaRighe, pulisci: pulisci, giornoDa: giornoDa, oraDa: oraDa };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Piano = api;
 })(typeof self !== 'undefined' ? self : this);

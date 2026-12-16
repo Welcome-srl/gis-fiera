@@ -154,8 +154,10 @@ In `modelli/` c'è anche `Piano operativo - modello vuoto.xlsx`, con le colonne 
 
 ## GIS Fiera Ufficio (programma Windows) e pacchetto cifrato
 
-In `desktop/` c'è il programma per il PC dell'ufficio. Lavora tutto in locale e non si collega a
-nessun servizio: ogni richiesta di rete della finestra viene annullata.
+In `desktop/` c'è il programma per il PC dell'ufficio. Lavora tutto in locale e non manda dati a
+nessun servizio: le richieste di rete della finestra vengono annullate e la risoluzione dei nomi è
+disattivata, così nemmeno i servizi interni del motore (Chromium) possono uscire. L'unica uscita è
+l'apertura di WhatsApp, su comando.
 
 - **Cartelle collegate**: fino a 5, una per reparto (Menu «Modifica cartelle», reparto + percorso).
   Si leggono i file `.xlsx` e `.csv` della cartella, non le sottocartelle: piani operativi, briefing
@@ -170,13 +172,27 @@ nessun servizio: ogni richiesta di rete della finestra viene annullata.
   invia; poi si conferma nel programma. Nessun invio automatico.
 - **Copie**: «sui telefoni» è l'ultimo pacchetto inviato; la **copia di riserva** è quello inviato
   prima. Entrambe si salvano dal programma.
-- **Chiave**: una frase scelta dall'ufficio. Il pacchetto è cifrato (AES-256-GCM, chiave ricavata
-  con PBKDF2) e sul telefono si apre solo dopo aver inserito la stessa frase, una volta. Il
-  programma conserva la chiave ricavata protetta dall'account Windows, mai la frase. Nello stato
-  salvato non ci sono nominativi.
+- **Chiave**: una frase di almeno 12 caratteri scelta dall'ufficio. Il pacchetto è cifrato
+  (AES-256-GCM; chiave ricavata con PBKDF2-HMAC-SHA256, 600.000 giri, sale casuale generato quando
+  si imposta la chiave e scritto in testa al pacchetto). Sul telefono si apre dopo aver inserito la
+  stessa frase, una volta; la chiave resta salvata solo se ha aperto davvero il pacchetto. PC e
+  telefono mostrano la stessa **impronta** della chiave. Il programma conserva la chiave ricavata
+  protetta dall'account Windows, mai la frase. Nello stato salvato non ci sono nominativi.
+- **Controlli prima del pacchetto**: una cartella senza file non si può segnare pronta; i formati
+  `.xls`, `.xlsm`, `.xlsb`, `.ods` vengono segnalati (non ignorati); gli stessi turni presenti in due
+  file fermano il pacchetto; oltre 500 voci di briefing per sezione fermano il pacchetto; se il
+  pacchetto non si riesce a scrivere l'invio resta fermo e il programma riprova da solo.
+- **Che cosa viene registrato come inviato**: il pacchetto messo da parte nel momento in cui si
+  apre WhatsApp, anche se nel frattempo una cartella è cambiata (in quel caso il nuovo resta «da
+  inviare»).
 
-Sul telefono il file `.gisfiera` si apre con GIS Fiera: riepilogo, conferma, e sostituisce piani e
-briefing presenti. Nel Menu si legge numero, data del pacchetto caricato e stato della chiave.
+Sul telefono il file `.gisfiera` si apre con GIS Fiera: riepilogo (reparti, contenuto, avviso se è
+più vecchio o se manca un reparto rispetto al precedente) e conferma. Il pacchetto sostituisce
+**solo ciò che era arrivato con il pacchetto precedente**. Restano sul telefono: i piani e i
+documenti di briefing caricati a mano (tranne un piano con lo stesso foglio di uno del pacchetto),
+le posizioni messe a mano, il registro delle presenze, i punti aggiunti. Caricamento a mano ed
+esportazioni (registro presenze, posizioni, postazioni aggiunte) funzionano come nell'uso senza
+programma d'ufficio. Nel Menu si leggono numero, data, reparti del pacchetto e impronta della chiave.
 
 Il programma si compila su GitHub (`.github/workflows/desktop.yml`) e si scarica dalle Release
 `ufficio-v…`. Non è firmato: al primo avvio Windows chiede conferma. Prova del nucleo con dati
@@ -192,6 +208,8 @@ sceglie e l'invio si conferma dentro WhatsApp.
 - La foto viene ridotta a 1600 px e passa dall'app a WhatsApp sul telefono: non viene caricata su
   nessun server e non resta salvata nell'app dopo l'invio.
 - Nell'app installata la foto si scatta con la fotocamera del telefono e non finisce in galleria.
+  Foto e registri preparati per l'invio restano nella memoria temporanea dell'app solo fino all'invio
+  successivo o al successivo avvio: a ogni avvio l'app la svuota.
 - Le **aree** arrivano da `data/aree.geojson`. L'elenco delle **casistiche** è provvisorio: sta in
   `CFG.casi` dentro `js/app.js`.
 - Sul sito l'invio con foto usa la condivisione del sistema, se il browser la offre; altrimenti parte

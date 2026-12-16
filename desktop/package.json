@@ -1,7 +1,7 @@
 {
   "name": "gis-fiera-ufficio",
   "productName": "GIS Fiera Ufficio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GIS Fiera – programma d'ufficio: cartelle collegate e pacchetto cifrato per i telefoni",
   "author": "Welcome S.r.l.",
   "private": true,

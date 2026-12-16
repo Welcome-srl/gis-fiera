@@ -10,7 +10,12 @@ local.properties
 .idea/
 firma/
 *.jks
-# elenchi e registri con nomi veri: mai nel repository
+# elenchi, piani e registri con nomi veri: mai nel repository
+*.xlsx
+*.xls
+*.xlsm
+!modelli/*.xlsx
+posizioni-postazioni-*.csv
 data/*.csv
 !data/operatori_demo.csv
 *operatori*.csv

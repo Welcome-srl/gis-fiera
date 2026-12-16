@@ -43,6 +43,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // foto e registri preparati per l'invio non restano sul telefono: a ogni avvio la memoria temporanea si svuota
+        if (savedInstanceState == null) listOf("esporta", "foto").forEach { d -> try { File(cacheDir, d).listFiles()?.forEach { it.delete() } } catch (e: Exception) { /* cartella non presente */ } }
 
         val assets = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
