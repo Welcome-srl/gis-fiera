@@ -188,6 +188,7 @@ app.whenReady().then(async () => {
     return quadro();
   });
   ipcMain.handle('pronto', (_e, i, si) => { serve(); uff.segnaPronto(i | 0, !!si); return quadro(); });
+  ipcMain.handle('pronto:assegna', (_e, si) => { serve(); uff.segnaProntoAssegna(!!si); return quadro(); });
   ipcMain.handle('anteprima', (_e, conNomi) => { serve(); return uff.anteprima(!!conNomi); });
   ipcMain.handle('assegna', async (_e, luogo, scelta, conNomi) => {
     serve(); uff.assegna(String(luogo == null ? '' : luogo), scelta && typeof scelta === 'object' ? scelta : {});

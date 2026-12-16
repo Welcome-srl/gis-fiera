@@ -206,7 +206,8 @@ cartelle: aree attive o non previste per giorno e per servizio, postazioni e tur
 postazioni ancora da assegnare. I nominativi compaiono solo spuntando «Mostra i nominativi». Da qui si
 assegna una postazione a un'area e a un servizio (anche toccando l'area sulla mappa) o la si segna
 «senza punto fisso»: la scelta si salva in `assegnazioni.json` nella cartella dei dati, entra nel
-pacchetto (vince sui file di posizioni) e il pacchetto viene rifatto, da inviare come sempre. Le regole
+pacchetto (vince sui file di posizioni) e il pacchetto viene rifatto e torna «in lavorazione»: nella
+scheda Pacchetto le assegnazioni hanno il loro «Segna pronto», come una cartella. Le regole
 che propongono area e servizio dal nome sono in `js/luoghi.js`, lo stesso file usato dall'app. La mappa
 non usa la rete: sagome e aree, senza sfondo stradale.
 

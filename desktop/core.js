@@ -289,7 +289,8 @@ class Ufficio {
     const vuote = this.stato.cartelle.filter((c) => { const l = this.letture[c.percorso]; return l && l.vuota; });
     if (vuote.length) return 'Cartella senza file: ' + vuote.map((c) => c.reparto).join(', ') + '. Aggiungi i file oppure togli la cartella da «Modifica cartelle».';
     const no = this.stato.cartelle.filter((c) => !c.pronto);
-    if (no.length) return 'In lavorazione: ' + no.map((c) => c.reparto).join(', ') + '. Si invia quando tutte le cartelle sono pronte.';
+    if (!no.length && this.assegnaInLavorazione()) return 'In lavorazione: assegnazioni fatte nel programma. Controllale in Anteprima e segnale pronte.';
+    if (no.length) return 'In lavorazione: ' + no.map((c) => c.reparto).concat(this.assegnaInLavorazione() ? ['assegnazioni del programma'] : []).join(', ') + '. Si invia quando tutte le cartelle sono pronte.';
     return '';
   }
   daInviare() { return !!this.stato.corrente && (!this.stato.inviato || this.stato.inviato.numero !== this.stato.corrente.numero); }
@@ -335,8 +336,12 @@ class Ufficio {
     if (!area && !servizio && !senza) delete this.assegnazioni[l];
     else { this.assegnazioni[l] = { area, servizio }; if (senza) this.assegnazioni[l].fisso = false; }
     const tmp = this.fileAssegna + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.assegnazioni, null, 1)); fs.renameSync(tmp, this.fileAssegna);
+    this.stato.assegnaPronto = false;                 // come per le cartelle: una modifica riporta a "in lavorazione"
+    this.salva();
     this.daRifare = true;
   }
+  segnaProntoAssegna(si) { this.stato.assegnaPronto = !!si; this.salva(); }
+  assegnaInLavorazione() { return Object.keys(this.assegnazioni).length > 0 && this.stato.assegnaPronto === false; }
 
   /**
    * Anteprima di cio' che i telefoni mostreranno con il contenuto attuale delle cartelle: postazioni (nome interpretato
@@ -377,6 +382,7 @@ class Ufficio {
         return { i, reparto: c.reparto, percorso: c.percorso, pronto: !!c.pronto, letto: l ? l.letto : 0, ok: l ? l.ok : false, vuota: l ? !!l.vuota : false, errore: l ? l.errore : '',
                  file: l ? l.file.map((f) => ({ nome: f.nome, modificato: f.modificato, tipo: f.tipo, dettaglio: f.dettaglio, errore: f.errore })) : [] };
       }),
+      assegnazioni: { numero: Object.keys(this.assegnazioni).length, pronto: !this.assegnaInLavorazione() },
       totali: { piani: k.piani.length, turni: k.turni, voci: k.voci, posizioni: k.nPos },
       corrente: this.stato.corrente, inviato: this.stato.inviato, riserva: this.stato.riserva,
       daInviare: this.daInviare(), nonInviabile: this.motivoNonInviabile(), slot: MAX_CARTELLE

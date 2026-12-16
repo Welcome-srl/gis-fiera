@@ -66,6 +66,16 @@
       if (!k.file.length && !k.errore) { var v = el('li'); v.appendChild(el('span', 'd', 'Nessun file Excel o CSV nella cartella.')); ul.appendChild(v); }
       r.appendChild(ul); box.appendChild(r);
     });
+    if (q.assegnazioni && q.assegnazioni.numero) {       // le assegnazioni fatte in Anteprima hanno il loro «pronto», come una cartella
+      var ra = el('div', 'cart'), sa = el('div', 'stato'), pa = q.assegnazioni.pronto;
+      ra.appendChild(el('h3', null, 'Assegnazioni fatte nel programma'));
+      sa.appendChild(el('span', 'parola ' + (pa ? 'pronto' : ''), pa ? 'Pronto' : 'In lavorazione'));
+      var ba = el('button', 'act' + (pa ? ' sec' : ''), pa ? 'Riporta in lavorazione' : 'Segna pronto'); ba.type = 'button';
+      ba.addEventListener('click', function () { U.prontoAssegna(!pa).then(disegna); });
+      sa.appendChild(ba); ra.appendChild(sa);
+      ra.appendChild(el('div', 'perc', q.assegnazioni.numero + (q.assegnazioni.numero === 1 ? ' postazione assegnata' : ' postazioni assegnate') + ' dalla scheda Anteprima · ogni modifica le riporta in lavorazione'));
+      box.appendChild(ra);
+    }
     for (var i = q.cartelle.length; i < q.slot; i++) box.appendChild(el('div', 'slot-vuoto', 'Slot ' + (i + 1) + ' libero'));
     $('avvio-stato').textContent = q.installato ? 'Avvio insieme a Windows: ' + (q.avvioAuto ? 'attivo (il programma parte ridotto a icona).' : 'non attivo.') : 'Versione non installata: l\'avvio insieme a Windows non è disponibile.';
     $('btn-avvio').hidden = !q.installato; $('btn-avvio').textContent = q.avvioAuto ? 'Disattiva' : 'Attiva';

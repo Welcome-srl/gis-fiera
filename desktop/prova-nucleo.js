@@ -102,6 +102,14 @@ const ok = (c, m) => { console.log((c ? '  ok  ' : '  NO  ') + m); if (!c) falli
   fs.writeFileSync(path.join(a, 'briefing.csv'), 'DATA;TITOLO;TESTO\r\n31/02/2026;Impossibile;x\r\nboh;Illeggibile;y\r\n15/12/2026;Buona;z\r\n'); await u3.controlla();
   const fb = u3.quadro().cartelle[0].file.find((f) => f.nome === 'briefing.csv');
   ok(/briefing controlli: 1/.test(fb.dettaglio) && /2 righe scartate/.test(fb.dettaglio), 'date impossibili o illeggibili: righe scartate e dichiarate (' + fb.dettaglio + ')');
+  // assegnazione dal programma: il pacchetto torna in lavorazione finche' non viene confermata
+  u3.segnaPronto(0, true); u3.segnaPronto(1, true); const nA = u3.stato.corrente.numero;
+  ok(u3.motivoNonInviabile() === '', 'prima dell\'assegnazione il pacchetto è inviabile');
+  u3.assegna('SATE SUD', { area: 'CANC-SUD', servizio: 'controlli' }); await u3.controlla();
+  ok(u3.stato.corrente.numero === nA + 1 && /assegnazioni fatte nel programma/.test(u3.motivoNonInviabile()) && u3.stato.cartelle.every((c) => c.pronto), 'assegnazione: pacchetto rifatto e fermo (' + u3.motivoNonInviabile().slice(0, 60) + '…), le cartelle restano pronte');
+  u3.segnaProntoAssegna(true); ok(u3.motivoNonInviabile() === '', 'assegnazioni segnate pronte: si può inviare');
+  const u4 = new Ufficio(dati, R); u4.impostaChiaveGrezza(nuova); await u4.controlla(); u4.assegna('SATE SUD', {}); await u4.controlla();
+  ok(u4.motivoNonInviabile() === '' && !u4.assegnaInLavorazione(), 'tolta l\'ultima assegnazione non resta nulla da confermare');
   fs.rmSync(base, { recursive: true, force: true });
   console.log(fallite ? 'FALLITE: ' + fallite : 'TUTTO OK'); process.exit(fallite ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
