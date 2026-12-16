@@ -1,0 +1,52 @@
+name: Compila programma ufficio
+
+# Programma Windows "GIS Fiera Ufficio" (cartelle collegate e pacchetto cifrato).
+# Nel repository c'e' solo il codice: piani, briefing e chiave restano sul PC dell'ufficio.
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'js/piano.js', 'js/pacchetto.js', 'data/aree.geojson', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compila-ufficio
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dipendenze
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Prova del nucleo (dati finti)
+        working-directory: desktop
+        run: node prepara.js && node prova-nucleo.js
+      - name: Compila
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+      - name: Versione
+        id: v
+        shell: bash
+        run: echo "v=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Pubblica
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ufficio-v${{ steps.v.outputs.v }}"
+          exe="desktop/dist/GIS-Fiera-Ufficio-${{ steps.v.outputs.v }}.exe"
+          ls -l desktop/dist
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "GIS Fiera Ufficio ${{ steps.v.outputs.v }}" --notes "Programma Windows per l'ufficio: cartelle collegate e pacchetto cifrato per i telefoni. Non firmato: al primo avvio Windows chiede conferma."
+          gh release upload "$tag" "$exe" --clobber
+          gh release edit "$tag" --notes "Programma Windows per l'ufficio: cartelle collegate e pacchetto cifrato per i telefoni. Non firmato: al primo avvio Windows chiede conferma. Compilazione ${{ github.run_number }}, commit ${{ github.sha }}."

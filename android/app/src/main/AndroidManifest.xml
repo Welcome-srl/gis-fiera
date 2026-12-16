@@ -43,6 +43,8 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
                 <data android:mimeType="text/csv" />
                 <data android:mimeType="text/comma-separated-values" />
+                <!-- il pacchetto cifrato dell'ufficio (.gisfiera) arriva come file generico -->
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter android:label="@string/apri_piano">
                 <action android:name="android.intent.action.SEND" />
@@ -50,6 +52,8 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
                 <data android:mimeType="text/csv" />
                 <data android:mimeType="text/comma-separated-values" />
+                <!-- il pacchetto cifrato dell'ufficio (.gisfiera) arriva come file generico -->
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
 

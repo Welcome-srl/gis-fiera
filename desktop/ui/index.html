@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
+<title>GIS Fiera Ufficio</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div class="lama"></div>
+<header class="top">
+  <img src="../risorse/logo-welcome.png" alt="Welcome – People &amp; Solutions" class="logo">
+  <span class="app">GIS Fiera · Ufficio</span>
+  <span id="chiave-stato" class="ch"></span>
+  <button id="btn-chiave" class="lnk" type="button">Chiave</button>
+</header>
+
+<main>
+  <section class="blocco" aria-labelledby="t-pacc">
+    <h2 id="t-pacc" class="sez">Pacchetto per i telefoni</h2>
+    <p id="messaggio" class="chiave-msg" role="status"></p>
+    <p id="dettaglio" class="nota"></p>
+    <div class="azioni">
+      <button id="btn-invia" class="act" type="button">Riepilogo e invio su WhatsApp</button>
+      <button id="btn-rileggi" class="act sec" type="button">Rileggi le cartelle adesso</button>
+    </div>
+    <dl class="copie">
+      <dt>Sui telefoni</dt><dd><span id="c-inviato"></span> <button id="btn-c-inviato" class="lnk" type="button" hidden>Salva una copia</button></dd>
+      <dt>Copia di riserva</dt><dd><span id="c-riserva"></span> <button id="btn-c-riserva" class="lnk" type="button" hidden>Salva una copia</button></dd>
+    </dl>
+  </section>
+
+  <section class="blocco" aria-labelledby="t-cart">
+    <div class="riga-t"><h2 id="t-cart" class="sez">Cartelle collegate</h2><button id="btn-cartelle" class="lnk" type="button">Modifica cartelle</button></div>
+    <p class="nota">Una cartella per reparto, fino a cinque. Si leggono i file Excel e CSV della cartella (non le sottocartelle): piani operativi, briefing, posizioni. A ogni modifica il pacchetto viene rifatto e la cartella torna «in lavorazione».</p>
+    <div id="cartelle"></div>
+  </section>
+
+  <section class="blocco" aria-labelledby="t-avv">
+    <h2 id="t-avv" class="sez">Avvisi</h2>
+    <ul id="avvisi" class="avvisi"><li class="vuoto">Nessun avviso in questa sessione.</li></ul>
+    <p id="piede" class="nota"></p>
+  </section>
+</main>
+
+<div id="velo" class="velo" hidden>
+  <div id="d-cartelle" class="fin" role="dialog" aria-modal="true" aria-labelledby="dc-t" hidden>
+    <h3 id="dc-t" class="sez">Cartelle collegate</h3>
+    <p class="nota">Indica reparto e percorso (per esempio <code>W:\STAFFING\Controlli</code>). Le righe vuote non contano.</p>
+    <div id="dc-righe"></div>
+    <p id="dc-msg" class="err" role="alert"></p>
+    <div class="azioni"><button id="dc-ok" class="act" type="button">Salva</button><button class="act sec" data-chiudi type="button">Annulla</button></div>
+  </div>
+
+  <div id="d-chiave" class="fin stretta" role="dialog" aria-modal="true" aria-labelledby="dk-t" hidden>
+    <h3 id="dk-t" class="sez">Chiave dei pacchetti</h3>
+    <p class="nota">Una frase di almeno 8 caratteri, scelta dall'ufficio. La stessa frase va inserita una volta su ogni telefono. Il programma non la conserva: tiene solo la chiave ricavata, protetta dal tuo account Windows. Se la cambi, tutti i telefoni dovranno inserire quella nuova.</p>
+    <label class="campo">Frase<input id="dk-1" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label>
+    <label class="campo">Ripeti la frase<input id="dk-2" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label>
+    <p id="dk-msg" class="err" role="alert"></p>
+    <div class="azioni"><button id="dk-ok" class="act" type="button">Imposta la chiave</button><button class="act sec" data-chiudi type="button">Annulla</button></div>
+  </div>
+
+  <div id="d-riep" class="fin" role="dialog" aria-modal="true" aria-labelledby="dr-t" hidden>
+    <h3 id="dr-t" class="sez">Riepilogo prima dell'invio</h3>
+    <p id="dr-testa" class="chiave-msg"></p>
+    <table class="tab"><thead><tr><th>Reparto</th><th>File</th><th>Modificato</th><th>Contenuto</th></tr></thead><tbody id="dr-righe"></tbody></table>
+    <p id="dr-msg" class="err" role="alert"></p>
+    <div class="azioni"><button id="dr-ok" class="act" type="button">Apri WhatsApp con il pacchetto</button><button class="act sec" data-chiudi type="button">Annulla</button></div>
+  </div>
+
+  <div id="d-invio" class="fin stretta" role="dialog" aria-modal="true" aria-labelledby="di-t" hidden>
+    <h3 id="di-t" class="sez">Invio su WhatsApp</h3>
+    <ol id="di-passi" class="passi"></ol>
+    <p class="nota">Il programma non può sapere se il messaggio è partito: confermalo tu.</p>
+    <div class="azioni"><button id="di-ok" class="act" type="button">Ho inviato il pacchetto</button><button id="di-file" class="act sec" type="button">Mostra il file</button><button class="act sec" data-chiudi type="button">Non ho inviato</button></div>
+  </div>
+</div>
+<script src="ui.js"></script>
+</body>
+</html>

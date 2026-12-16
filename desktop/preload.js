@@ -1,0 +1,10 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+const chiama = (c) => (...a) => ipcRenderer.invoke(c, ...a);
+contextBridge.exposeInMainWorld('ufficio', {
+  quadro: chiama('quadro'), controlla: chiama('controlla'),
+  impostaCartelle: chiama('cartelle:imposta'), sfoglia: chiama('cartelle:sfoglia'),
+  impostaChiave: chiama('chiave:imposta'), pronto: chiama('pronto'),
+  invia: chiama('invia'), inviato: chiama('inviato'), copia: chiama('copia'), mostra: chiama('mostra'),
+  quandoCambia: (f) => ipcRenderer.on('aggiornato', (_e, dati) => f(dati))
+});

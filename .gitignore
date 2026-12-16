@@ -17,3 +17,10 @@ data/*.csv
 !data/operatori_demo.csv
 registro-presenze-*.csv
 postazioni-aggiunte-*.csv
+
+# Programma d'ufficio: dipendenze, risorse copiate e compilati
+desktop/node_modules/
+desktop/risorse/
+desktop/dist/
+desktop/package-lock.json
+*.gisfiera

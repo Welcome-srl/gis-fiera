@@ -152,6 +152,36 @@ documento resta sul telefono, non va nel repository. Niente nomi né dati person
 
 In `modelli/` c'è anche `Piano operativo - modello vuoto.xlsx`, con le colonne che l'app legge.
 
+## GIS Fiera Ufficio (programma Windows) e pacchetto cifrato
+
+In `desktop/` c'è il programma per il PC dell'ufficio. Lavora tutto in locale e non si collega a
+nessun servizio: ogni richiesta di rete della finestra viene annullata.
+
+- **Cartelle collegate**: fino a 5, una per reparto (Menu «Modifica cartelle», reparto + percorso).
+  Si leggono i file `.xlsx` e `.csv` della cartella, non le sottocartelle: piani operativi, briefing
+  (modelli CSV) e file delle posizioni. Le cartelle vengono controllate ogni 15 secondi.
+- **Pacchetto unico**: a ogni aggiunta o modifica il programma rifà il pacchetto con lo stato
+  completo di tutti i reparti e lo sovrascrive. Se anche un solo file non si legge, il pacchetto
+  **non** viene rifatto: resta quello di prima e compare l'avviso.
+- **Pronto / in lavorazione**: ogni modifica riporta la cartella a «in lavorazione». L'invio si
+  attiva solo quando tutte le cartelle sono segnate «pronte».
+- **Invio**: riepilogo di ciò che si manda, poi il programma copia il file negli appunti e apre
+  WhatsApp (Desktop se installato, altrimenti Web). Il gruppo si sceglie a mano, si incolla e si
+  invia; poi si conferma nel programma. Nessun invio automatico.
+- **Copie**: «sui telefoni» è l'ultimo pacchetto inviato; la **copia di riserva** è quello inviato
+  prima. Entrambe si salvano dal programma.
+- **Chiave**: una frase scelta dall'ufficio. Il pacchetto è cifrato (AES-256-GCM, chiave ricavata
+  con PBKDF2) e sul telefono si apre solo dopo aver inserito la stessa frase, una volta. Il
+  programma conserva la chiave ricavata protetta dall'account Windows, mai la frase. Nello stato
+  salvato non ci sono nominativi.
+
+Sul telefono il file `.gisfiera` si apre con GIS Fiera: riepilogo, conferma, e sostituisce piani e
+briefing presenti. Nel Menu si legge numero, data del pacchetto caricato e stato della chiave.
+
+Il programma si compila su GitHub (`.github/workflows/desktop.yml`) e si scarica dalle Release
+`ufficio-v…`. Non è firmato: al primo avvio Windows chiede conferma. Prova del nucleo con dati
+finti: `cd desktop && node prepara.js && node prova-nucleo.js`.
+
 ## Segnalazioni con foto
 
 Il pulsante **Segnala** apre un modulo: si scatta la foto, si sceglie il tipo di servizio (gli stessi

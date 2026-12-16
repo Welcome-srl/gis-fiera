@@ -1,0 +1,276 @@
+/* GIS Fiera Ufficio – nucleo (senza interfaccia): cartelle collegate, lettura dei file,
+ * pacchetto unico cifrato, stato "pronto" per cartella, ultimo inviato e copia di riserva.
+ *
+ * Regole:
+ *  - fino a 5 cartelle, una per reparto; si leggono solo i file .xlsx e .csv della cartella (non le sottocartelle);
+ *  - a ogni aggiunta o modifica il pacchetto viene rifatto per intero e sovrascritto;
+ *  - se anche un solo file non si legge, il pacchetto NON viene rifatto: resta quello di prima;
+ *  - una modifica riporta la cartella a "in lavorazione"; si invia solo quando tutte sono "pronte";
+ *  - all'invio: la copia di riserva diventa il pacchetto inviato prima, "sui telefoni" diventa quello appena inviato.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const MAX_CARTELLE = 5, MAX_FILE = 60, MAX_BYTE = 25 * 1024 * 1024;
+const F_CORRENTE = 'pacchetto.gisfiera', F_INVIATO = 'pacchetto-sui-telefoni.gisfiera', F_RISERVA = 'pacchetto-riserva.gisfiera';
+
+class Ufficio {
+  /** dir = cartella dei dati del programma; risorse = cartella con js/ e data/ dell'app. */
+  constructor(dir, risorse) {
+    this.dir = dir;
+    this.Piano = require(path.join(risorse, 'js', 'piano.js'));
+    this.Pacc = require(path.join(risorse, 'js', 'pacchetto.js'));
+    const aree = JSON.parse(fs.readFileSync(path.join(risorse, 'data', 'aree.geojson'), 'utf8'));
+    this.regole = { aree: {}, servizi: {}, limiti: this.Pacc.LIMITI };
+    aree.features.forEach((f) => { if (f.geometry && f.geometry.type === 'Point' && f.properties && typeof f.properties.codice === 'string') this.regole.aree[f.properties.codice] = 1; });
+    this.Pacc.SERVIZI.forEach((s) => { this.regole.servizi[s] = 1; });
+    fs.mkdirSync(dir, { recursive: true });
+    this.fileStato = path.join(dir, 'stato.json');
+    this.stato = { cartelle: [], numero: 0, corrente: null, inviato: null, riserva: null, chiaveSalvata: '' };
+    try { Object.assign(this.stato, JSON.parse(fs.readFileSync(this.fileStato, 'utf8'))); } catch (_) { /* primo avvio */ }
+    if (!Array.isArray(this.stato.cartelle)) this.stato.cartelle = [];
+    this.stato.cartelle = this.stato.cartelle.slice(0, MAX_CARTELLE).filter((c) => c && typeof c.percorso === 'string');
+    this.letture = {};            // percorso -> risultato dell'ultima lettura (in memoria: contiene i nomi)
+    this.chiave = null;           // 32 byte, solo in memoria
+    this.blocco = '';             // perche' il pacchetto non e' stato rifatto
+    this.occupato = false;
+  }
+
+  salva() {
+    const tmp = this.fileStato + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(this.stato, null, 1));
+    fs.renameSync(tmp, this.fileStato);
+  }
+  percorso(f) { return path.join(this.dir, f); }
+
+  // ------------------------------------------------------------ chiave
+  async impostaChiaveDaFrase(frase) {
+    this.chiave = await this.Pacc.chiaveDa(frase);
+    return this.chiave;
+  }
+  impostaChiaveGrezza(bytes) { this.chiave = bytes && bytes.length === 32 ? new Uint8Array(bytes) : null; }
+  /** Impronta breve della chiave: serve a confrontare a voce PC e telefono, non a ricostruirla. */
+  impronta() {
+    if (!this.chiave) return '';
+    return crypto.createHash('sha256').update(Buffer.concat([Buffer.from('gisfiera.impronta'), Buffer.from(this.chiave)])).digest('hex').slice(0, 8).toUpperCase().replace(/(.{4})/, '$1-');
+  }
+
+  // ---------------------------------------------------------- cartelle
+  impostaCartelle(lista) {
+    const viste = {}, nuove = [];
+    (lista || []).slice(0, MAX_CARTELLE).forEach((c) => {
+      const p = String((c && c.percorso) || '').trim(); if (!p) return;
+      const norm = path.resolve(p), k = norm.toLowerCase();
+      if (viste[k]) return; viste[k] = 1;
+      const prima = this.stato.cartelle.find((x) => x.percorso.toLowerCase() === k);
+      nuove.push({ reparto: String((c && c.reparto) || '').trim().slice(0, 40) || path.basename(norm) || 'Reparto', percorso: norm,
+                   pronto: prima ? !!prima.pronto : false, firma: prima ? prima.firma || '' : '' });
+    });
+    Object.keys(this.letture).forEach((k) => { if (!nuove.some((c) => c.percorso === k)) delete this.letture[k]; });
+    this.stato.cartelle = nuove;
+    this.salva();
+  }
+  segnaPronto(i, si) {
+    const c = this.stato.cartelle[i]; if (!c) return;
+    const l = this.letture[c.percorso];
+    c.pronto = !!si && !!l && l.ok;
+    this.salva();
+  }
+
+  elenca(c) {
+    let voci;
+    try { voci = fs.readdirSync(c.percorso, { withFileTypes: true }); }
+    catch (e) { return { errore: e.code === 'ENOENT' ? 'La cartella non esiste o non è raggiungibile.' : 'La cartella non si legge (' + (e.code || e.message) + ').' }; }
+    const file = [];
+    for (const v of voci) {
+      if (!v.isFile()) continue;
+      const n = v.name, est = path.extname(n).toLowerCase();
+      if (n.startsWith('~$') || n.startsWith('.') || (est !== '.xlsx' && est !== '.csv')) continue;
+      let st; try { st = fs.statSync(path.join(c.percorso, n)); } catch (_) { continue; }
+      file.push({ nome: n, est, byte: st.size, modificato: Math.round(st.mtimeMs) });
+    }
+    file.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    return { file };
+  }
+  firma(file) { return crypto.createHash('sha1').update(file.map((f) => f.nome + '|' + f.byte + '|' + f.modificato).join('\n')).digest('hex'); }
+
+  async leggiFile(c, f) {
+    const r = { nome: f.nome, modificato: f.modificato, tipo: '', dettaglio: '', errore: '' };
+    try {
+      if (f.byte > MAX_BYTE) throw new Error('File troppo grande (massimo 25 MB).');
+      if (f.byte === 0) throw new Error('Il file è vuoto.');
+      const b = fs.readFileSync(path.join(c.percorso, f.nome));
+      const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      if (f.est === '.xlsx') {
+        const br = await this.Piano.leggiBriefing(buf);
+        if (br) {
+          r.tipo = 'briefing'; r.parti = {};
+          br.voci.forEach((v) => { (r.parti[v.s] || (r.parti[v.s] = [])).push(v); });
+          r.voci = br.voci.length; r.dettaglio = br.voci.length + ' voci di briefing';
+          if (!br.voci.length) throw new Error('Il foglio di briefing è vuoto.');
+        } else {
+          const p = await this.Piano.leggiXlsx(buf);
+          if (!p.turni.length) throw new Error('Il piano non contiene turni.');
+          r.tipo = 'piano';
+          r.piano = { file: f.nome.slice(0, 80), foglio: String(p.foglio).trim().slice(0, 60), reparto: c.reparto, caricato: new Date(f.modificato).toISOString(),
+                      turni: p.turni, eventi: (p.eventi || []).slice(0, 40), ignorati: p.fogliIgnorati.map((n) => String(n).trim().slice(0, 40)).slice(0, 20) };
+          const gg = {}; p.turni.forEach((t) => { gg[t.g] = 1; }); const g = Object.keys(gg).sort();
+          r.turni = p.turni.length; r.dal = g[0]; r.al = g[g.length - 1];
+          r.dettaglio = p.turni.length + ' turni, dal ' + it(g[0]) + ' al ' + it(g[g.length - 1]) + (p.scartate ? ' (' + p.scartate + ' righe senza data scartate)' : '');
+        }
+      } else {
+        const righe = this.Pacc.righeCsv(this.Pacc.decodifica(buf)), tipo = this.Pacc.tipoTabella(righe);
+        if (tipo === 'briefing') {
+          r.tipo = 'briefing'; r.parti = this.Pacc.briefingDaTabella(righe, '');
+          r.voci = Object.keys(r.parti).reduce((n, k) => n + r.parti[k].length, 0);
+          r.dettaglio = Object.keys(r.parti).map((k) => ({ A: 'note evento', B: 'briefing controlli', I: 'info base' }[k] || k) + ': ' + r.parti[k].length).join(', ');
+          if (!r.voci) throw new Error('Nessuna voce da caricare (le righe di esempio non contano).');
+        } else if (tipo === 'posizioni') {
+          const p = this.Pacc.posizioniDaTabella(righe, this.regole);
+          r.tipo = 'posizioni'; r.posizioni = p.posizioni; r.righe = p.righe; r.dettaglio = p.righe + ' postazioni assegnate';
+          if (!p.righe) throw new Error('Nessuna riga valida nel file delle posizioni.');
+        } else throw new Error('Colonne non riconosciute: non è un briefing né un file di posizioni.');
+      }
+    } catch (e) {
+      r.errore = String((e && e.message) || e).slice(0, 200);
+      if (/EBUSY|EPERM|EACCES/.test(String(e && e.code))) r.errore = 'Il file è in uso da un altro programma: chiudilo e salvalo.';
+    }
+    return r;
+  }
+
+  /**
+   * Controlla le cartelle. Rilegge quelle cambiate (o con errori) e, se serve, rifa' il pacchetto.
+   * Restituisce { cambiate: [reparti], rifatto: bool, blocco: '' }.
+   */
+  async controlla(forza) {
+    if (this.occupato) return { cambiate: [], rifatto: false, blocco: this.blocco, saltato: true };
+    this.occupato = true;
+    try {
+      const cambiate = [];
+      for (const c of this.stato.cartelle) {
+        const el = this.elenca(c), prima = this.letture[c.percorso];
+        if (el.errore) {
+          if (!prima || prima.errore !== el.errore) { this.letture[c.percorso] = { ok: false, errore: el.errore, file: [], letto: Date.now() }; cambiate.push(c.reparto); c.pronto = false; }
+          continue;
+        }
+        const firma = this.firma(el.file);
+        const daRileggere = forza || !prima || prima.firma !== firma || (!prima.ok && Date.now() - prima.letto > 20000);
+        if (!daRileggere) continue;
+        if (el.file.length > MAX_FILE) { this.letture[c.percorso] = { ok: false, errore: 'Troppi file nella cartella (massimo ' + MAX_FILE + ').', file: [], firma, letto: Date.now() }; cambiate.push(c.reparto); c.pronto = false; continue; }
+        const file = [];
+        for (const f of el.file) file.push(await this.leggiFile(c, f));
+        const ok = file.every((f) => !f.errore);
+        this.letture[c.percorso] = { ok, errore: '', file, firma, letto: Date.now() };
+        if (c.firma !== firma) { c.firma = firma; c.pronto = false; cambiate.push(c.reparto); }
+        else if (prima && prima.ok !== ok) cambiate.push(c.reparto);
+      }
+      let rifatto = false;
+      if (cambiate.length || forza || (!this.stato.corrente && this.stato.cartelle.length)) rifatto = await this.rifai();
+      if (cambiate.length) this.salva();
+      return { cambiate, rifatto, blocco: this.blocco };
+    } finally { this.occupato = false; }
+  }
+
+  /** Mette insieme tutto quello che le cartelle contengono. */
+  contenuto() {
+    const piani = [], brief = {}, posizioni = {}, righe = [];
+    let turni = 0, voci = 0;
+    for (const c of this.stato.cartelle) {
+      const l = this.letture[c.percorso]; if (!l) continue;
+      for (const f of l.file) {
+        righe.push({ reparto: c.reparto, file: f.nome, modificato: f.modificato, tipo: f.tipo, dettaglio: f.dettaglio, errore: f.errore });
+        if (f.errore) continue;
+        if (f.tipo === 'piano') { piani.push(f.piano); turni += f.piano.turni.length; }
+        if (f.tipo === 'briefing') Object.keys(f.parti).forEach((k) => {
+          const d = brief[k] || (brief[k] = { file: '', caricato: '', voci: [], doc: [] });
+          d.voci = d.voci.concat(f.parti[k]); d.doc.push(f.nome); voci += f.parti[k].length;
+          const q = new Date(f.modificato).toISOString(); if (q > d.caricato) d.caricato = q;
+        });
+        if (f.tipo === 'posizioni') Object.assign(posizioni, f.posizioni);
+      }
+    }
+    Object.keys(brief).forEach((k) => { const d = brief[k]; d.file = (d.doc.length === 1 ? d.doc[0] : d.doc.length + ' documenti').slice(0, 80); delete d.doc; d.voci = d.voci.slice(0, 500); });
+    return { piani, brief, posizioni, righe, turni, voci, nPos: Object.keys(posizioni).length };
+  }
+
+  async rifai() {
+    this.blocco = '';
+    const cc = this.stato.cartelle;
+    if (!cc.length) { this.blocco = 'Nessuna cartella collegata.'; return false; }
+    if (!this.chiave) { this.blocco = 'Chiave non impostata.'; return false; }
+    const rotte = cc.filter((c) => { const l = this.letture[c.percorso]; return !l || !l.ok; });
+    if (rotte.length) { this.blocco = 'Da sistemare: ' + rotte.map((c) => c.reparto).join(', ') + '. Il pacchetto resta quello di prima.'; return false; }
+    const k = this.contenuto();
+    if (!k.piani.length && !k.voci) { this.blocco = 'Nelle cartelle non c\'è ancora nessun piano o briefing.'; return false; }
+    if (k.piani.length > 12) { this.blocco = 'Troppi piani (massimo 12): ' + k.piani.length + '.'; return false; }
+    const impronta = crypto.createHash('sha256').update(JSON.stringify([k.piani, k.brief, k.posizioni])).digest('hex');
+    if (this.stato.corrente && this.stato.corrente.impronta === impronta && fs.existsSync(this.percorso(F_CORRENTE))) return false;   // niente di nuovo
+    const numero = (this.stato.numero || 0) + 1, creato = new Date().toISOString();
+    const bytes = await this.Pacc.chiudi({ v: 1, numero, creato, piani: k.piani, briefing: k.brief, posizioni: k.posizioni }, this.chiave);
+    const tmp = this.percorso(F_CORRENTE + '.tmp');
+    fs.writeFileSync(tmp, Buffer.from(bytes)); fs.renameSync(tmp, this.percorso(F_CORRENTE));
+    this.stato.numero = numero;
+    this.stato.corrente = { numero, creato, impronta, byte: bytes.length, piani: k.piani.length, turni: k.turni, voci: k.voci, posizioni: k.nPos };
+    this.salva();
+    return true;
+  }
+
+  // ------------------------------------------------------------- invio
+  motivoNonInviabile() {
+    if (this.blocco) return this.blocco;
+    if (!this.stato.corrente || !fs.existsSync(this.percorso(F_CORRENTE))) return 'Il pacchetto non è ancora stato preparato.';
+    const no = this.stato.cartelle.filter((c) => !c.pronto);
+    if (no.length) return 'In lavorazione: ' + no.map((c) => c.reparto).join(', ') + '. Si invia quando tutte le cartelle sono pronte.';
+    return '';
+  }
+  daInviare() { return !!this.stato.corrente && (!this.stato.inviato || this.stato.inviato.numero !== this.stato.corrente.numero); }
+  /** Copia il pacchetto corrente in `dest` con un nome parlante, pronto da allegare. */
+  preparaInvio(destDir) {
+    const m = this.motivoNonInviabile(); if (m) throw new Error(m);
+    const c = this.stato.corrente, d = new Date(c.creato);
+    const due = (n) => String(n).padStart(2, '0');
+    const nome = 'GIS Fiera pacchetto n' + c.numero + ' ' + d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()) + ' ' + due(d.getHours()) + '.' + due(d.getMinutes()) + '.gisfiera';
+    fs.mkdirSync(destDir, { recursive: true });
+    for (const f of fs.readdirSync(destDir)) if (f.endsWith('.gisfiera')) { try { fs.unlinkSync(path.join(destDir, f)); } catch (_) { /* in uso */ } }
+    const dest = path.join(destDir, nome);
+    fs.copyFileSync(this.percorso(F_CORRENTE), dest);
+    return dest;
+  }
+  segnaInviato() {
+    const m = this.motivoNonInviabile(); if (m) throw new Error(m);
+    if (!this.daInviare()) return false;
+    if (this.stato.inviato && fs.existsSync(this.percorso(F_INVIATO))) { fs.copyFileSync(this.percorso(F_INVIATO), this.percorso(F_RISERVA)); this.stato.riserva = this.stato.inviato; }
+    fs.copyFileSync(this.percorso(F_CORRENTE), this.percorso(F_INVIATO));
+    const c = this.stato.corrente;
+    this.stato.inviato = { numero: c.numero, creato: c.creato, inviato: new Date().toISOString(), piani: c.piani, turni: c.turni, voci: c.voci, posizioni: c.posizioni };
+    this.salva();
+    return true;
+  }
+  /** Salva una copia di 'inviato' (quello sui telefoni) o 'riserva' (quello inviato prima). */
+  esporta(quale, dest) {
+    const f = quale === 'riserva' ? F_RISERVA : (quale === 'inviato' ? F_INVIATO : F_CORRENTE);
+    if (!fs.existsSync(this.percorso(f))) throw new Error('Questa copia non esiste ancora.');
+    fs.copyFileSync(this.percorso(f), dest);
+  }
+
+  /** Quadro completo per l'interfaccia (senza nominativi). */
+  quadro() {
+    const k = this.contenuto();
+    return {
+      chiave: !!this.chiave, impronta: this.impronta(), blocco: this.blocco,
+      cartelle: this.stato.cartelle.map((c, i) => {
+        const l = this.letture[c.percorso] || null;
+        return { i, reparto: c.reparto, percorso: c.percorso, pronto: !!c.pronto, letto: l ? l.letto : 0, ok: l ? l.ok : false, errore: l ? l.errore : '',
+                 file: l ? l.file.map((f) => ({ nome: f.nome, modificato: f.modificato, tipo: f.tipo, dettaglio: f.dettaglio, errore: f.errore })) : [] };
+      }),
+      totali: { piani: k.piani.length, turni: k.turni, voci: k.voci, posizioni: k.nPos },
+      corrente: this.stato.corrente, inviato: this.stato.inviato, riserva: this.stato.riserva,
+      daInviare: this.daInviare(), nonInviabile: this.motivoNonInviabile(), slot: MAX_CARTELLE
+    };
+  }
+}
+function it(g) { return g ? g.slice(8, 10) + '/' + g.slice(5, 7) + '/' + g.slice(0, 4) : ''; }
+
+module.exports = { Ufficio, MAX_CARTELLE };

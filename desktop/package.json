@@ -1,0 +1,26 @@
+{
+  "name": "gis-fiera-ufficio",
+  "productName": "GIS Fiera Ufficio",
+  "version": "0.1.0",
+  "description": "GIS Fiera – programma d'ufficio: cartelle collegate e pacchetto cifrato per i telefoni",
+  "author": "Welcome S.r.l.",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepara": "node prepara.js",
+    "start": "node prepara.js && electron .",
+    "dist": "node prepara.js && electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "it.welcome.gisfiera.ufficio",
+    "productName": "GIS Fiera Ufficio",
+    "files": ["main.js", "preload.js", "core.js", "ui/**", "risorse/**", "package.json"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "icon": "risorse/icona.png" },
+    "portable": { "artifactName": "GIS-Fiera-Ufficio-${version}.exe" }
+  }
+}
